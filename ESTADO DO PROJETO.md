@@ -725,6 +725,16 @@ Se for para tirar, o que precisa acontecer (em
 
 ## 9. Convenções a respeitar
 
+**Fechar tarefa é commitar e dar push.** Autorizado pelo Lorenzo em 04/12, de
+forma permanente: "tudo que fizemos tem que atualizar no git e na pasta local".
+Commit por tarefa concluída (não por arquivo tocado), mensagem em português
+dizendo o que mudou e por quê, `push` direto na `main`. Branch e pull request
+só se ele pedir. Isso **não** dispensa o "Sim" dele antes de mudar código: o
+commit vem depois da mudança aprovada, nunca no lugar da aprovação. Página de
+artifact republicada conta como trabalho, e a fonte dela
+(`_verificacao/paginas/`) entra no mesmo commit. Este documento atualizado é
+parte do fechamento, não um extra.
+
 **Código.** Os dois apps seguem o mesmo estilo: ES5 (`var`, `function`), sem
 framework, comentários em português explicando **por quê**, não o quê.
 Funções privadas do `Code.gs` terminam com `_`. IDs têm prefixo por tipo:
