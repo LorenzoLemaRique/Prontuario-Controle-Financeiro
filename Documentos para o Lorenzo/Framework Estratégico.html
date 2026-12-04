@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <title>Framework Estratégico — Prontuário Duo Vitta</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Lustria&display=swap">
+  <style>
+    /* ── Palette ──
+       Duo Vitta identity: gold accent, warm neutrals.
+       Layout: single reading column, dimension cards. */
+    :root {
+      color-scheme: light;
+      --page:    #FBF8F1;
+      --card:    #FDFBF6;
+      --sunken:  #EEEBE2;
+      --ink:     #303030;
+      --ink-2:   #615F5D;
+      --muted:   #8A8378;
+      --line:    #E6E1D8;
+      --gold:    #AC7730;
+      --gold-wash:#F6EDDF;
+      --teal:    #00806A;
+      --teal-wash:#E2F2EE;
+      --blue:    #2B6CB0;
+      --blue-wash:#E8F0FA;
+      --bad:     #C0392B;
+      --bad-wash:#FBEAE7;
+      --on-gold: #FFFFFF;
+      --f-title: "Lustria", Georgia, "Times New Roman", serif;
+      --f-sans:  "DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --page: #141210; --card: #1E1B17; --sunken: #2A251F;
+        --ink: #F5F1EA; --ink-2: #C8C0B4; --muted: #978F82; --line: #332D26;
+        --gold: #D9A85C; --gold-wash: #2E2519;
+        --teal: #2CC2A4; --teal-wash: #12302A;
+        --blue: #63A0E0; --blue-wash: #1A2A3D;
+        --bad: #E8705F; --bad-wash: #3A201C;
+        --on-gold: #1A1611;
+        color-scheme: dark;
+      }
+    }
+    :root[data-theme="dark"] {
+      --page: #141210; --card: #1E1B17; --sunken: #2A251F;
+      --ink: #F5F1EA; --ink-2: #C8C0B4; --muted: #978F82; --line: #332D26;
+      --gold: #D9A85C; --gold-wash: #2E2519;
+      --teal: #2CC2A4; --teal-wash: #12302A;
+      --blue: #63A0E0; --blue-wash: #1A2A3D;
+      --bad: #E8705F; --bad-wash: #3A201C;
+      --on-gold: #1A1611;
+      color-scheme: dark;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--page);
+      color: var(--ink);
+      font-family: var(--f-sans);
+      font-size: 16px;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+    .wrap {
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 48px 16px 80px;
+      padding-left: max(16px, env(safe-area-inset-left, 0px));
+      padding-right: max(16px, env(safe-area-inset-right, 0px));
+      display: flex;
+      flex-direction: column;
+      gap: 56px;
+    }
+
+    h1, h2, h3, h4 { font-family: var(--f-title); font-weight: 400; margin: 0; text-wrap: balance; }
+    h1 { font-size: clamp(32px, 6vw, 44px); line-height: 1.1; }
+    h2 { font-size: clamp(22px, 4vw, 28px); line-height: 1.2; }
+    h3 { font-size: 18px; line-height: 1.3; }
+    h4 { font-size: 16px; line-height: 1.4; font-family: var(--f-sans); font-weight: 600; }
+    p { margin: 0; max-width: 65ch; }
+    .lead { font-size: 18px; color: var(--ink-2); max-width: 56ch; }
+    .small { font-size: 14px; color: var(--muted); }
+    .eyebrow {
+      font-size: 11px; font-weight: 600; letter-spacing: 0.14em;
+      text-transform: uppercase; color: var(--gold);
+    }
+
+    section { display: flex; flex-direction: column; gap: 20px; }
+
+    /* ── Legenda ── */
+    .legend {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px;
+    }
+    .legend-item {
+      display: flex; flex-direction: column; gap: 4px;
+      padding: 14px 16px; border-radius: 12px;
+      border: 1px solid var(--line); background: var(--card);
+    }
+    .legend-item .icon { font-size: 18px; opacity: .85; }
+    .legend-item strong { font-size: 14px; }
+    .legend-item span { font-size: 13px; color: var(--ink-2); }
+
+    /* ── Dimensão ── */
+    .dim { display: flex; flex-direction: column; gap: 16px; }
+    .dim-header {
+      display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap;
+      padding-bottom: 12px; border-bottom: 2px solid var(--gold);
+    }
+    .dim-num {
+      flex-shrink: 0; width: 30px; height: 30px; border-radius: 50%;
+      background: var(--gold); color: var(--on-gold); font-weight: 700; font-size: 14px;
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+
+    .item {
+      padding: 14px 16px; border-radius: 12px;
+      border: 1px solid var(--line); background: var(--card);
+      display: flex; flex-direction: column; gap: 6px;
+    }
+    .item-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .tag {
+      font-size: 10px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase;
+      padding: 3px 8px; border-radius: 999px; white-space: nowrap;
+    }
+    .tag.c { background: var(--teal-wash); color: var(--teal); }
+    .tag.h { background: var(--gold-wash); color: var(--gold); }
+    .tag.i { background: var(--blue-wash); color: var(--blue); }
+    .item p { font-size: 14px; color: var(--ink-2); }
+    .item .detail { font-size: 13px; color: var(--muted); margin-top: 2px; }
+
+    /* ── Avaliação ── */
+    .eval-grid {
+      display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px;
+    }
+    .eval-row {
+      display: grid; grid-template-columns: minmax(140px, 200px) minmax(0, 1fr) minmax(100px, 160px);
+      gap: 8px 16px; align-items: baseline;
+      padding: 12px 16px; border-radius: 10px;
+      background: var(--card); border: 1px solid var(--line);
+    }
+    @media (max-width: 600px) {
+      .eval-row { grid-template-columns: minmax(0, 1fr); }
+    }
+    .eval-dim { font-weight: 600; font-size: 14px; }
+    .eval-evidence { font-size: 13px; color: var(--ink-2); }
+    .eval-status { font-size: 13px; font-weight: 500; }
+    .eval-status.strong { color: var(--teal); }
+    .eval-status.good { color: var(--gold); }
+    .eval-status.partial { color: var(--blue); }
+    .eval-status.early { color: var(--muted); }
+
+    /* ── Princípios ── */
+    .principle {
+      padding: 20px; border-radius: 12px;
+      background: var(--gold-wash); border-left: 4px solid var(--gold);
+    }
+    .principle p { font-size: 15px; color: var(--ink); }
+    .principle strong { display: block; margin-bottom: 4px; }
+
+    /* ── TOC ── */
+    .toc { display: flex; flex-direction: column; gap: 0; }
+    .toc a {
+      display: flex; justify-content: space-between; align-items: baseline; gap: 12px;
+      padding: 10px 0; border-bottom: 1px solid var(--line);
+      text-decoration: none; color: var(--ink); font-size: 15px;
+    }
+    .toc a:hover { color: var(--gold); }
+    .toc a span { color: var(--muted); font-size: 13px; white-space: nowrap; }
+
+    footer {
+      font-size: 13px; color: var(--muted);
+      border-top: 1px solid var(--line); padding-top: 18px;
+    }
+
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+  </style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- ============ Abertura ============ -->
+  <section class="hero">
+    <div class="eyebrow">Planejamento estratégico · dezembro de 2026</div>
+    <h1>Framework Estratégico</h1>
+    <p class="lead">Prontuário e Controle Financeiro para o consultório da Beatriz Baldassari. Mapeamento do que sabemos, do que supomos e do que ainda precisamos descobrir para evoluir o projeto.</p>
+  </section>
+
+  <!-- ============ Legenda ============ -->
+  <section>
+    <p>Um bom planejamento permite distinguir:</p>
+    <div class="legend">
+      <div class="legend-item">
+        <span class="icon">&#x2714;</span>
+        <strong>Conhecimento</strong>
+        <span>O que já possui fundamentação ou evidência.</span>
+      </div>
+      <div class="legend-item">
+        <span class="icon">&#x26A0;</span>
+        <strong>Hipótese</strong>
+        <span>O que parece fazer sentido, mas precisa ser testado.</span>
+      </div>
+      <div class="legend-item">
+        <span class="icon">&#x2753;</span>
+        <strong>Incerteza</strong>
+        <span>O que ainda precisa ser investigado.</span>
+      </div>
+    </div>
+    <div class="principle">
+      <p><strong>O princípio fundamental</strong> Antes de otimizar a construção de um produto, vale investir em compreender se estamos construindo o produto certo. Existe uma diferença substancial entre ter uma incerteza identificada e simplesmente não ter considerado a questão.</p>
+    </div>
+  </section>
+
+  <!-- ============ Índice ============ -->
+  <section>
+    <div class="eyebrow">Índice</div>
+    <div class="toc">
+      <a href="#d1"><strong>1. Problema e oportunidade</strong><span>Por que existe</span></a>
+      <a href="#d2"><strong>2. Público-alvo</strong><span>Para quem</span></a>
+      <a href="#d3"><strong>3. Validação da demanda</strong><span>Evidências reais</span></a>
+      <a href="#d4"><strong>4. Inteligência competitiva</strong><span>O que já existe</span></a>
+      <a href="#d5"><strong>5. Proposta de valor</strong><span>Por que este</span></a>
+      <a href="#d6"><strong>6. Pensamento sistêmico</strong><span>Como as partes se encaixam</span></a>
+      <a href="#d7"><strong>7. Viabilidade técnica</strong><span>O que funciona e o que não</span></a>
+      <a href="#d8"><strong>8. Viabilidade econômica</strong><span>Quanto custa manter</span></a>
+      <a href="#d9"><strong>9. Monetização</strong><span>Como gera receita</span></a>
+      <a href="#d10"><strong>10. Aquisição e retenção</strong><span>Como cresce</span></a>
+      <a href="#d11"><strong>11. Priorização e execução</strong><span>O que vem primeiro</span></a>
+      <a href="#d12"><strong>12. Gestão de riscos e incertezas</strong><span>O que pode dar errado</span></a>
+      <a href="#d13"><strong>13. Capacidade crítica</strong><span>Quando mudar de direção</span></a>
+      <a href="#d14"><strong>14. Validação e aprendizado contínuo</strong><span>Como medir sucesso</span></a>
+      <a href="#eval"><strong>Avaliação consolidada</strong><span>Maturidade por dimensão</span></a>
+    </div>
+  </section>
+
+  <!-- ============ 1. Problema e oportunidade ============ -->
+  <section class="dim" id="d1">
+    <div class="dim-header">
+      <span class="dim-num">1</span>
+      <h2>Problema e oportunidade</h2>
+    </div>
+    <p>Qual problema estamos resolvendo? Qual sua relevância? Por que existe uma oportunidade?</p>
+
+    <div class="item">
+      <div class="item-head"><span class="tag c">Conhecimento</span><h4>Beatriz já tentou vários softwares e rejeitou todos</h4></div>
+      <p>Ela descreveu no áudio original: tentou muitos programas e não se adaptou a nenhum, por estética, por dificuldade de visualizar e por informação demais na tela. Isso é requisito confirmado, não opinião.</p>
+    </div>
+
+    <div class="item">
+      <div class="item-head"><span class="tag c">Conhecimento</span><h4>O problema tem três pernas concretas</h4></div>
+      <p>Prontuário por paciente com fotos e caneta do iPad, agenda com lembrete 24h antes, e controle de receitas e despesas. Ela pediu os três no mesmo áudio.</p>
+    </div>
+
+    <div class="item">
+      <div class="item-head"><span class="tag c">Conhecimento</span><h4>Softwares odontológicos são caros e genéricos</h4></div>
+      <p>O mercado oferece sistemas completos (Dental Office, Clinicorp, Simples Dental) com mensalidades de R$ 150 a R$ 600+/mês, funcionalidades demais e curva de aprendizado alta. Para uma dentista solo que atende em três consultórios, é investimento alto para o que ela de fato usa.</p>
+    </div>
+
+    <div class="item">
+      <div class="item-head"><span class="tag h">Hipótese</span><h4>Outras dentistas solo enfrentam o mesmo problema</h4></div>
+      <p>Se a Beatriz, que é organizada o suficiente para pedir um sistema, já tentou vários e desistiu, é razoável supor que muitas na mesma situação convivem com papel, planilha solta ou um software subutilizado. Mas não conversamos com nenhuma outra dentista.</p>
+    </div>
+
+    <div class="item">
+      <div class="item-head"><span class="tag i">Incerteza</span><h4>Tamanho real desse segmento</h4></div>
+      <p>Quantas dentistas solo ou de pequenas clínicas existem no Brasil? Qual percentual realmente pagaria ou adotaria algo diferente? Nenhuma pesquisa foi feita.</p>
+    </div>
+  </section>
+
+  <!-- ============ 2. Público-alvo ============ -->
+  <section class="dim" id="d2">
+    <div class="dim-header">
+      <span class="dim-num">2</span>
+      <h2>Público-alvo</h2>
+    </div>
+    <p>Quem possui esse problema? Quais são suas necessidades, comportamentos e dificuldades? Existem segmentos diferentes?</p>
+
+    <div class="item">
+      <div class="item-head"><span class="tag c">Conhecimento</span><h4>Perfil primário: dentista solo, atende em consultório próprio e/ou parceiro</h4></div>
+      <p>A Beatriz atende em três lugares (consultório próprio, consultório da tia e parceria SouSmile), cada um com regime financeiro diferente. Ela usa iPad no atendimento e WhatsApp para se comunicar com pacientes.</p>
+    </div>
+
+    <div class="item">
+      <div class="item-head"><span class="tag c">Conhecimento</span><h4>O que ela NÃO tolera: telas cheias, complexidade, informação demais</h4></div>
+      <p>Isso é a restrição de design mais importante do projeto. Poucas opções por tela, de propósito. É o que matou cada software que ela tentou antes.</p>
+    </div>
+
+    <div class="item">
+      <div class="item-head"><span class="tag h">Hipótese</span><h4>Outros profissionais de saúde solo têm dores parecidas</h4></div>
+      <p>Fisioterapeutas, nutricionistas, psicólogos autônomos: agendamento, prontuário e financeiro são problemas universais. O odontograma e a dentição são específicos, mas a estrutura serve. Não testamos com nenhum desses profissionais.</p>
+    </div>
+
+    <div class="item">
+      <div class="item-head"><span class="tag i">Incerteza</span><h4>O iPad é requisito ou preferência?</h4></div>
+      <p>O app foi desenhado para iPad com Apple Pencil. Funciona no celular e no computador, mas o rabisco e as fotos clínicas fazem mais sentido no tablet. Se escalarmos, quantos profissionais usam iPad no atendimento?</p>
+    </div>
+  </section>
+
+  <!-- ============ 3. Validação da demanda ============ -->
+  <section class="dim" id="d3">
+    <div class="dim-header">
+      <span class="dim-num">3</span>
+      <h2>Validação da demanda</h2>
+    </div>
+    <p>Que evidências temos de que as pessoas precisam dessa solução? Testamos alguma hipótese na prática?</p>
+
+    <div class="item">
+      <div class="item-head"><span class="tag c">Conhecimento</span><h4>Uma usuária real pediu espontaneamente</h4></div>
+      <p>A Beatriz mandou um áudio descrevendo exatamente o que precisava. Não foi uma pesquisa de mercado abstrata: alguém com o problema procurou a solução. Isso vale mais que 100 respostas de formulário.</p>
+    </div>
+
+    <div class="item">
+      <div class="item-head"><span class="tag c">Conhecimento</span><h4>O financeiro já estava em uso antes</h4></div>
+      <p>O app de controle financeiro já existia e funcionava. É validação parcial: a plataforma (Apps Script + Sheets) já provou que serve para o caso de uso.</p>
+    </div>
+
+    <div class="item">
+      <div class="item-head"><span class="tag h">Hipótese</span><h4>Ela vai usar o prontuário todos os dias</h4></div>
+      <p>O financeiro ela já usava. Mas prontuário e agenda são fluxos novos que competem com o papel e o costume. A adoção diária é hipótese até que ela passe pelo menos um mês usando de verdade.</p>
+    </div>
+
+    <div class="item">
+      <div class="item-head"><span class="tag i">Incerteza</span><h4>Nenhuma outra pessoa testou ou opinou</h4></div>
+      <p>Temos n=1. Não conversamos com outros dentistas, não fizemos pesquisa de mercado, não publicamos nada para medir interesse. O projeto foi construído para uma pessoa específica.</p>
+    </div>
+  </section>
+
+  <!-- ============ 4. Inteligência competitiva ============ -->
+  <section class="dim" id="d4">
+    <div class="dim-header">
+      <span class="dim-num">4</span>
+      <h2>Inteligência competitiva</h2>
+    </div>
+    <p>Quem já atua nesse mercado? Como o problema é resolvido atualmente? Onde posso me diferenciar?</p>
+
+    <div class="item">
+      <div class="item-head"><span class="tag c">Conhecimento</span><h4>Softwares odontológicos estabelecidos dominam o mercado</h4></div>
+      <p>Dental Office, Clinicorp, Simples Dental, TotalClinic e outros. Oferecem prontuário, agenda, financeiro, estoque, marketing, e-mail marketing, contratos. São completos — e é justamente isso que afasta a Beatriz.</p>
+    </div>
+
+    <div class="item">
+      <div class="item-head"><span class="tag c">Conhecimento</span><h4>Nenhum concorrente roda dentro da conta Google do usuário</h4></div>
+      <p>Todos os concorrentes guardam os dados nos servidores deles. Aqui, tudo fica na conta Google da dentista. É diferencial real de privacidade e custo, mas também é limitação (sem offline, sem multi-usuário nativo).</p>
+    </div>
+
+    <div class="item">
+      <div class="item-head"><span class="tag h">Hipótese</span><h4>Simplicidade é diferencial competitivo sustentável</h4></div>
+      <p>A aposta é que "menos é mais" para dentistas solo. Mas os concorrentes poderiam criar um modo simplificado, e a pressão por features pode empurrar este projeto na mesma direção com o tempo.</p>
+    </div>
+
+    <div class="item">
+      <div class="item-head"><span class="tag i">Incerteza</span><h4>Qual o real motivo de rejeição dos concorrentes?</h4></div>
+      <p>A Beatriz disse estética e informação demais. Mas seria preço? Curva de aprendizado? Obrigação de migrar dados? Suporte ruim? Sem conversar com mais gente, não sabemos qual barreira pesa mais.</p>
+    </div>
+  </section>
+
+  <!-- ============ 5. Proposta de valor ============ -->
+  <section class="dim" id="d5">
+    <div class="dim-header">
+      <span class="dim-num">5</span>
+      <h2>Proposta de valor</h2>
+    </div>
+    <p>Por que alguém usaria este produto em vez das alternativas existentes, inclusive a alternativa de não fazer nada?</p>
+
+    <div class="item">
+      <div class="item-head"><span class="tag c">Conhecimento</span><h4>Custo zero recorrente</h4></div>
+      <p>Sem mensalidade, sem servidor, sem banco de dados externo. Roda na conta Google gratuita. As fotos usam o Drive (15 GB grátis dão para anos com compressão). Os concorrentes cobram R$ 150-600+/mês.</p>
+    </div>
+
+    <div class="item">
+      <div class="item-head"><span class="tag c">Conhecimento</span><h4>Integração prontuário → financeiro automática</h4></div>
+      <p>Salvou o atendimento, a receita entrou sozinha no financeiro. Sem digitação dupla. Com regime de caixa correto: só entra o que caiu na conta dela.</p>
+    </div>
+
+    <div class="item">
+      <div class="item-head"><span class="tag c">Conhecimento</span><h4>Interface mínima, desenhada para uma pessoa</h4></div>
+      <p>Duas abas (Hoje e Pacientes), poucas opções por tela, cores e fontes do consultório dela. Não é genérico: foi feito para o fluxo dela, com as palavras que ela usa.</p>
+    </div>
+
+    <div class="item">
+      <div class="item-head"><span class="tag h">Hipótese</span><h4>"Dados na minha conta" é argumento de venda</h4></div>
+      <p>Privacidade de dados de saúde é sensível. Mas na prática, dentistas se importam com isso o suficiente para mudar de ferramenta? Ou é indiferente desde que funcione?</p>
+    </div>
+  </section>
+
+  <!-- ============ 6. Pensamento sistêmico ============ -->
+  <section class="dim" id="d6">
+    <div class="dim-header">
+      <span class="dim-num">6</span>
+      <h2>Pensamento sistêmico</h2>
+    </div>
+    <p>Como as funcionalidades se complementam? A combinação delas gera valor adicional ou apenas aumenta a complexidade?</p>
+
+    <div class="item">
+      <div class="item-head"><span class="tag c">Conhecimento</span><h4>Dois apps separados por decisão, não por limitação</h4></div>
+      <p>Prontuário e Financeiro são projetos distintos que se comunicam pela planilha. Fundir foi considerado e rejeitado: obrigaria a reescrever o que já funciona e acrescentaria navegação — a reclamação dela. Dois ícones no iPad, dois contextos de uso.</p>
+    </div>
+
+    <div class="item">
+      <div class="item-head"><span class="tag c">Conhecimento</span><h4>O encaixe financeiro funciona por coincidência aproveitada</h4></div>
+      <p>As subcategorias de receita do financeiro são exatamente os procedimentos de dentista. Categoria = origem, Subcategoria = procedimento, Descrição = nome do paciente. O financeiro não precisou de nenhuma alteração.</p>
+    </div>
+
+    <div class="item">
+      <div class="item-head"><span class="tag c">Conhecimento</span><h4>Configuração por planilha, não por código</h4></div>
+      <p>Procedimentos, preços, origens que lançam receita, texto do lembrete: tudo em abas de planilha. Ela muda sem precisar de desenvolvedor. É o princípio "nada de hard-code que ela deveria controlar".</p>
+    </div>
+
+    <div class="item">
+      <div class="item-head"><span class="tag h">Hipótese</span><h4>A separação em dois apps escala bem para novos módulos</h4></div>
+      <p>Se quisermos adicionar funcionalidade (relatórios, estoque, orçamentos), seria um terceiro app ou uma expansão? A arquitetura atual suporta novos apps que leiam a mesma planilha, mas pode fragmentar demais a experiência.</p>
+    </div>
+  </section>
+
+  <!-- ============ 7. Viabilidade técnica ============ -->
+  <section class="dim" id="d7">
+    <div class="dim-header">
+      <span class="dim-num">7</span>
+      <h2>Viabilidade técnica</h2>
+    </div>
+    <p>O que consigo construir com os recursos atuais? Quais alternativas tecnológicas existem? Quais investimentos são realmente indispensáveis?</p>
+
+    <div class="item">
+      <div class="item-head"><span class="tag c">Conhecimento</span><h4>O código está completo e verificado estaticamente</h4></div>
+      <p>14 funções de API, 6 abas de planilha, odontograma FDI, compressão de fotos no cliente, export PDF, lembrete preparado e robô do WhatsApp. 11 suítes de verificação passam (487 asserções). Três revisões completas com bugs reproduzidos e corrigidos.</p>
+    </div>
+
+    <div class="item">
+      <div class="item-head"><span class="tag c">Conhecimento</span><h4>Limites do Apps Script são aceitos</h4></div>
+      <p>Sem offline. Salvamento leva 1-2s. Fotos consomem Drive. Sem assinatura digital ICP-Brasil. Sem multi-usuário simultâneo. Esses limites foram documentados, discutidos e aceitos na proposta.</p>
+    </div>
+
+    <div class="item">
+      <div class="item-head"><span class="tag c">Conhecimento</span><h4>O financeiro que já existia prova a plataforma</h4></div>
+      <p>O app de controle financeiro do consultório roda em Apps Script há meses. A plataforma é viável. O prontuário é mais complexo (fotos, odontograma, integração), mas a base está provada.</p>
+    </div>
+
+    <div class="item">
+      <div class="item-head"><span class="tag h">Hipótese</span><h4>O código vai funcionar quando rodar de verdade</h4></div>
+      <p>Nada nunca foi executado no Apps Script. Toda a verificação é estática ou com dublês em Node. É o maior risco técnico em aberto. O primeiro teste (48 itens) é o momento da verdade.</p>
+      <p class="detail">Este é provavelmente o ponto mais importante de todo o framework neste momento.</p>
+    </div>
+
+    <div class="item">
+      <div class="item-head"><span class="tag i">Incerteza</span><h4>Fotos no iPad Safari dentro do iframe do Apps Script</h4></div>
+      <p>O Safari tem restrições de cookies de terceiros e comportamentos específicos para câmera dentro de iframes. A miniatura foi redesenhada (data URL gerada no cliente, não thumbnail do Drive) para contornar isso. Mas só o teste real confirma.</p>
+    </div>
+
+    <div class="item">
+      <div class="item-head"><span class="tag i">Incerteza</span><h4>Escalabilidade do Google Sheets como banco</h4></div>
+      <p>Funciona bem para uma dentista com centenas de pacientes. Mas milhares de pacientes? Vários anos de atendimentos? Fotos acumuladas? O Google Sheets tem limite de 10 milhões de células e o Drive de 15 GB (grátis). Não sabemos quando isso vira gargalo.</p>
+    </div>
+  </section>
+
+  <!-- ============ 8. Viabilidade econômica ============ -->
+  <section class="dim" id="d8">
+    <div class="dim-header">
+      <span class="dim-num">8</span>
+      <h2>Viabilidade econômica</h2>
+    </div>
+    <p>Quais são os custos de desenvolvimento, manutenção e operação? Como evoluem conforme o negócio cresce?</p>
+
+    <div class="item">
+      <div class="item-head"><span class="tag c">Conhecimento</span><h4>Custo de infraestrutura: zero</h4></div>
+      <p>Google Apps Script não cobra. Google Sheets não cobra. Drive tem 15 GB grátis. Não há servidor, banco de dados ou domínio para manter. O custo operacional é literalmente zero.</p>
+    </div>
+
+    <div class="item">
+      <div class="item-head"><span class="tag c">Conhecimento</span><h4>Custo de desenvolvimento: tempo do Lorenzo</h4></div>
+      <p>Todo o desenvolvimento foi feito pelo Lorenzo com assistência do Claude. Não houve investimento financeiro direto. O custo de oportunidade é o tempo que poderia ter ido para outro projeto.</p>
+    </div>
+
+    <div class="item">
+      <div class="item-head"><span class="tag h">Hipótese</span><h4>Manutenção é baixa enquanto for uma usuária</h4></div>
+      <p>Sem servidor para monitorar, sem banco para fazer backup, sem dependências para atualizar. Mas: o Google pode mudar APIs do Apps Script, o Safari pode quebrar algum comportamento, e a Beatriz pode pedir mudanças. Ainda não vivemos um ciclo de manutenção.</p>
+    </div>
+
+    <div class="item">
+      <div class="item-head"><span class="tag i">Incerteza</span><h4>Custo do WhatsApp automático, se ela quiser</h4></div>
+      <p>As fontes divergem entre R$ 0,04 e R$ 0,38 por mensagem no Brasil. Com ~200 lembretes/mês, seria R$ 8 a R$ 76/mês, mais mensalidade do fornecedor. Não foi possível confirmar valores exatos nem disponibilidade da coexistência no Brasil.</p>
+    </div>
+
+    <div class="item">
+      <div class="item-head"><span class="tag i">Incerteza</span><h4>Se escalar, a economia muda completamente</h4></div>
+      <p>Uma coisa é manter para uma pessoa. Outra é oferecer para 50 dentistas: precisaria de suporte, onboarding, possivelmente migrar para uma plataforma que aguente concorrência de acesso. Nenhum cenário de escala foi modelado.</p>
+    </div>
+  </section>
+
+  <!-- ============ 9. Monetização ============ -->
+  <section class="dim" id="d9">
+    <div class="dim-header">
+      <span class="dim-num">9</span>
+      <h2>Monetização</h2>
+    </div>
+    <p>Pelo que os usuários estariam dispostos a pagar? Quais modelos de receita são compatíveis com a proposta de valor?</p>
+
+    <div class="item">
+      <div class="item-head"><span class="tag c">Conhecimento</span><h4>Hoje é gratuito, feito como favor/projeto pessoal</h4></div>
+      <p>Não há cobrança e não foi pensado como produto comercial. Foi um pedido pessoal da Beatriz ao Lorenzo.</p>
+    </div>
+
+    <div class="item">
+      <div class="item-head"><span class="tag h">Hipótese</span><h4>Instalação assistida como serviço pago</h4></div>
+      <p>A instalação envolve vídeo chamada, configuração de conta Google, cadastro de preços. Isso é trabalho humano. Se oferecido a outros dentistas, poderia ter preço. Mas é difícil escalar serviço presencial.</p>
+    </div>
+
+    <div class="item">
+      <div class="item-head"><span class="tag h">Hipótese</span><h4>Modelo freemium: app grátis, suporte e customização pagos</h4></div>
+      <p>O app em si é código aberto (poderia ser). A receita viria de onboarding, personalização e suporte contínuo. Concorre com o "pede pro sobrinho fazer" e com o "eu mesma instalo".</p>
+    </div>
+
+    <div class="item">
+      <div class="item-head"><span class="tag i">Incerteza</span><h4>Disposição a pagar de dentistas solo</h4></div>
+      <p>Quanto uma dentista que não se adaptou a software de R$ 200/mês estaria disposta a pagar por algo simples? Zero? R$ 50/mês? Um pagamento único? Nenhuma pesquisa de preço foi feita.</p>
+    </div>
+
+    <div class="item">
+      <div class="item-head"><span class="tag i">Incerteza</span><h4>O modelo de dados na conta do usuário dificulta cobrança</h4></div>
+      <p>Se os dados ficam na conta Google da dentista e o código é copiado e colado, o que impede ela de continuar usando sem pagar? Não há lock-in técnico. A retenção dependeria puramente de valor percebido e suporte.</p>
+    </div>
+  </section>
+
+  <!-- ============ 10. Aquisição e retenção ============ -->
+  <section class="dim" id="d10">
+    <div class="dim-header">
+      <span class="dim-num">10</span>
+      <h2>Aquisição e retenção</h2>
+    </div>
+    <p>Como as pessoas descobririam o produto? Por que começariam a utilizá-lo? Por que continuariam utilizando?</p>
+
+    <div class="item">
+      <div class="item-head"><span class="tag c">Conhecimento</span><h4>Aquisição atual: boca a boca, relação pessoal</h4></div>
+      <p>A Beatriz soube porque conhece o Lorenzo. Se funcionar bem, ela pode recomendar para colegas. É o canal mais forte para começar, mas não escala.</p>
+    </div>
+
+    <div class="item">
+      <div class="item-head"><span class="tag h">Hipótese</span><h4>Retenção pelo acúmulo de dados</h4></div>
+      <p>Quanto mais pacientes, fotos e atendimentos ela registrar, mais difícil trocar. Não é lock-in técnico (os dados são dela no Drive), mas é lock-in prático: começar de novo em outro sistema dá trabalho.</p>
+    </div>
+
+    <div class="item">
+      <div class="item-head"><span class="tag h">Hipótese</span><h4>Vídeo demonstrativo como canal de aquisição</h4></div>
+      <p>Um vídeo curto mostrando o app no iPad, com a caneta desenhando no odontograma, poderia atrair atenção em grupos de dentistas no Instagram/YouTube. Mas nenhum conteúdo de divulgação foi produzido.</p>
+    </div>
+
+    <div class="item">
+      <div class="item-head"><span class="tag i">Incerteza</span><h4>Onde dentistas solo procuram soluções?</h4></div>
+      <p>Grupos de Facebook? Instagram? Congressos? Indicação de colegas? Não mapeamos os canais onde esse público busca ferramentas. Sem isso, qualquer estratégia de aquisição é chute.</p>
+    </div>
+  </section>
+
+  <!-- ============ 11. Priorização e execução ============ -->
+  <section class="dim" id="d11">
+    <div class="dim-header">
+      <span class="dim-num">11</span>
+      <h2>Priorização e execução</h2>
+    </div>
+    <p>Qual é a menor estrutura capaz de entregar valor e validar a tese? O que precisa ser desenvolvido agora e o que pode esperar?</p>
+
+    <div class="item">
+      <div class="item-head"><span class="tag c">Conhecimento</span><h4>O roadmap imediato é claro e sequencial</h4></div>
+      <p>1. Primeiro teste na conta do Lorenzo (48 itens). 2. Vídeo chamada com a Beatriz para instalar. 3. Testar foto no iPad dela. 4. Atualizar o financeiro. 5. Compartilhar proposta e manual. Cada passo depende do anterior.</p>
+    </div>
+
+    <div class="item">
+      <div class="item-head"><span class="tag c">Conhecimento</span><h4>O WhatsApp está desligado na entrega, por decisão</h4></div>
+      <p>O Lorenzo quer testar com o próprio número antes. O código existe, funciona (nos testes), mas está desativado. Ligar depois é trocar um valor na planilha. É priorização consciente: entregar o certo antes de entregar tudo.</p>
+    </div>
+
+    <div class="item">
+      <div class="item-head"><span class="tag c">Conhecimento</span><h4>Critério de qualidade: três revisões completas feitas</h4></div>
+      <p>Cada revisão encontrou bugs, cada bug foi reproduzido no código antigo antes de corrigir, cada correção tem teste. O código nunca rodou no ambiente real, mas a verificação estática é rigorosa.</p>
+    </div>
+
+    <div class="item">
+      <div class="item-head"><span class="tag h">Hipótese</span><h4>Um mês de uso real vai revelar o que a verificação não cobriu</h4></div>
+      <p>Bugs de ambiente (Safari, iPad, timing do Apps Script), fluxos que ela tenta diferente do previsto, dados que não encaixam nos formatos esperados. O primeiro mês é a verificação que importa.</p>
+    </div>
+  </section>
+
+  <!-- ============ 12. Gestão de riscos e incertezas ============ -->
+  <section class="dim" id="d12">
+    <div class="dim-header">
+      <span class="dim-num">12</span>
+      <h2>Gestão de riscos e incertezas</h2>
+    </div>
+    <p>O que já sei, o que estou presumindo e o que ainda preciso descobrir? Quais são os principais riscos técnicos, comerciais e operacionais?</p>
+
+    <div class="item">
+      <div class="item-head"><span class="tag c">Conhecimento</span><h4>Risco técnico 1: nunca rodou no ambiente real</h4></div>
+      <p>O maior risco documentado. O roteiro de 48 itens existe para cobrir isso. Se falhar, cada item é rastreável. Mas o risco está identificado, não mitigado.</p>
+    </div>
+
+    <div class="item">
+      <div class="item-head"><span class="tag c">Conhecimento</span><h4>Risco operacional: depende 100% do Lorenzo</h4></div>
+      <p>Se o Lorenzo ficar indisponível, ninguém mantém o sistema. Não há documentação para outro desenvolvedor (só o ESTADO DO PROJETO.md, que é denso). A Beatriz não tem acesso ao código.</p>
+    </div>
+
+    <div class="item">
+      <div class="item-head"><span class="tag c">Conhecimento</span><h4>Armadilhas técnicas catalogadas</h4></div>
+      <p>12 armadilhas documentadas no ESTADO DO PROJETO.md: iframe do Apps Script, cookies de terceiro, planilha que pode ser apagada, homônimos, procedimento renomeado que divide histórico, etc. Conhecer o risco não elimina, mas previne surpresa.</p>
+    </div>
+
+    <div class="item">
+      <div class="item-head"><span class="tag h">Hipótese</span><h4>O Google não vai descontinuar Apps Script no curto prazo</h4></div>
+      <p>O Apps Script é produto Google desde 2009 e integrado ao Workspace. Mas o Google já matou produtos populares. Se descontinuar, o código precisa de reescrita total. Risco baixo no horizonte de 2 anos, mas não zero.</p>
+    </div>
+
+    <div class="item">
+      <div class="item-head"><span class="tag i">Incerteza</span><h4>Risco jurídico: dados de saúde sem certificação</h4></div>
+      <p>Prontuário eletrônico no Brasil pode ter exigências do CFO (Conselho Federal de Odontologia) e da LGPD. Os dados ficam na conta dela (bom para LGPD), mas sem assinatura digital ICP-Brasil (anotado na proposta como "escolha dela"). Não consultamos um advogado.</p>
+    </div>
+  </section>
+
+  <!-- ============ 13. Capacidade crítica ============ -->
+  <section class="dim" id="d13">
+    <div class="dim-header">
+      <span class="dim-num">13</span>
+      <h2>Capacidade crítica</h2>
+    </div>
+    <p>Quais evidências me fariam reconsiderar minhas premissas, alterar o produto ou abandonar a iniciativa?</p>
+
+    <div class="item">
+      <div class="item-head"><span class="tag c">Conhecimento</span><h4>Premissa central testável: ela vai usar todo dia?</h4></div>
+      <p>Se depois de um mês a Beatriz voltou para o papel ou para outro app, a premissa "simplicidade resolve" estava errada — ou a execução falhou. É o teste mais importante do projeto.</p>
+    </div>
+
+    <div class="item">
+      <div class="item-head"><span class="tag c">Conhecimento</span><h4>Correção de rota já aconteceu: WhatsApp</h4></div>
+      <p>A primeira afirmação era que o número pessoal não podia ser usado com a API. Pesquisando a fundo, encontramos a coexistência da Meta — mas com fornecedor, mensalidade e aprovação. A rota mudou para "lembrete preparado" (toque manual). Isso mostra que o projeto sabe corrigir quando a evidência pede.</p>
+    </div>
+
+    <div class="item">
+      <div class="item-head"><span class="tag h">Hipótese</span><h4>Sinais de abandono que justificam pivotar</h4></div>
+      <p>Se ela parar de registrar atendimentos em duas semanas, se reclamar que "dá muito trabalho", se pedir funcionalidades que transformam o app num software completo. Cada um desses sinais tem uma resposta diferente: simplificar mais, treinar melhor, ou aceitar que não é o produto certo.</p>
+    </div>
+
+    <div class="item">
+      <div class="item-head"><span class="tag i">Incerteza</span><h4>Que evidência justificaria escalar vs. manter pessoal?</h4></div>
+      <p>Se funcionar para a Beatriz, quando e como decidir se vale oferecer a outros? Quantas dentistas precisam pedir para justificar o investimento de transformar em produto? Não definimos critérios.</p>
+    </div>
+  </section>
+
+  <!-- ============ 14. Validação e aprendizado contínuo ============ -->
+  <section class="dim" id="d14">
+    <div class="dim-header">
+      <span class="dim-num">14</span>
+      <h2>Validação e aprendizado contínuo</h2>
+    </div>
+    <p>Como vou medir o sucesso? Quais resultados justificariam continuar, investir mais ou mudar de direção?</p>
+
+    <div class="item">
+      <div class="item-head"><span class="tag c">Conhecimento</span><h4>Primeiro marco: o código roda no Apps Script</h4></div>
+      <p>O roteiro de 48 itens é o primeiro teste quantitativo. Se passar 90%+, o app está pronto para a Beatriz. Se falhar em mais de 20%, precisa de uma rodada de correção antes.</p>
+    </div>
+
+    <div class="item">
+      <div class="item-head"><span class="tag c">Conhecimento</span><h4>Segundo marco: instalação na conta dela funciona</h4></div>
+      <p>A vídeo chamada é o teste de onboarding. Se ela conseguir usar na primeira sessão, sem o Lorenzo guiando cada toque, a interface está no nível certo. Se precisar de explicação constante, está complexa demais.</p>
+    </div>
+
+    <div class="item">
+      <div class="item-head"><span class="tag h">Hipótese</span><h4>Métricas de sucesso a 30 dias</h4></div>
+      <p>Escada de provas proposta: (1) ela registra 80%+ dos atendimentos no app, não no papel; (2) ela consulta o odontograma durante o atendimento; (3) ela não pede volta ao sistema anterior; (4) o financeiro tem os lançamentos automáticos corretos. Nenhuma dessas métricas foi combinada com ela.</p>
+    </div>
+
+    <div class="item">
+      <div class="item-head"><span class="tag i">Incerteza</span><h4>Como coletar feedback sem incomodar</h4></div>
+      <p>A Beatriz não é técnica e provavelmente não vai preencher formulários de feedback. O canal natural é o WhatsApp com o Lorenzo. Mas como sistematizar o que ela diz? Como distinguir "dificuldade normal de adaptação" de "problema real do produto"?</p>
+    </div>
+
+    <div class="item">
+      <div class="item-head"><span class="tag i">Incerteza</span><h4>Quando investir mais vs. quando parar</h4></div>
+      <p>Se funcionar: investir em quê? WhatsApp automático? Mais procedimentos? Relatórios? Outros dentistas? Se não funcionar: o que ela vai usar no lugar? Não definimos o plano B.</p>
+    </div>
+  </section>
+
+  <!-- ============ Avaliação consolidada ============ -->
+  <section id="eval">
+    <div class="eyebrow">Avaliação consolidada</div>
+    <h2>Maturidade por dimensão</h2>
+    <p>Uma fotografia de onde cada dimensão está hoje. Nenhuma precisa estar completa para começar, mas todas precisam ser consideradas.</p>
+
+    <div class="eval-grid">
+      <div class="eval-row">
+        <span class="eval-dim">Problema e oportunidade</span>
+        <span class="eval-evidence">Pedido espontâneo, rejeição de concorrentes documentada.</span>
+        <span class="eval-status good">Bem desenvolvido</span>
+      </div>
+      <div class="eval-row">
+        <span class="eval-dim">Público-alvo</span>
+        <span class="eval-evidence">Perfil detalhado de n=1, sem pesquisa de mercado.</span>
+        <span class="eval-status partial">Parcialmente desenvolvido</span>
+      </div>
+      <div class="eval-row">
+        <span class="eval-dim">Validação da demanda</span>
+        <span class="eval-evidence">Uma usuária real pediu e aguarda; financeiro já validado.</span>
+        <span class="eval-status partial">Parcialmente desenvolvido</span>
+      </div>
+      <div class="eval-row">
+        <span class="eval-dim">Inteligência competitiva</span>
+        <span class="eval-evidence">Concorrentes listados, diferencial identificado, sem benchmark profundo.</span>
+        <span class="eval-status good">Bem desenvolvido</span>
+      </div>
+      <div class="eval-row">
+        <span class="eval-dim">Proposta de valor</span>
+        <span class="eval-evidence">Custo zero + simplicidade + integração: tríade clara e construída.</span>
+        <span class="eval-status strong">Forte</span>
+      </div>
+      <div class="eval-row">
+        <span class="eval-dim">Pensamento sistêmico</span>
+        <span class="eval-evidence">Dois apps complementares, regime de caixa, configuração por planilha.</span>
+        <span class="eval-status strong">Forte</span>
+      </div>
+      <div class="eval-row">
+        <span class="eval-dim">Viabilidade técnica</span>
+        <span class="eval-evidence">Código completo e verificado, nunca executado no ambiente real.</span>
+        <span class="eval-status partial">Parcialmente demonstrado</span>
+      </div>
+      <div class="eval-row">
+        <span class="eval-dim">Viabilidade econômica</span>
+        <span class="eval-evidence">Custo zero para uma usuária; cenário de escala não modelado.</span>
+        <span class="eval-status good">Bem encaminhado</span>
+      </div>
+      <div class="eval-row">
+        <span class="eval-dim">Monetização</span>
+        <span class="eval-evidence">Sem modelo definido, projeto pessoal/favor.</span>
+        <span class="eval-status early">Ainda imatura</span>
+      </div>
+      <div class="eval-row">
+        <span class="eval-dim">Aquisição e retenção</span>
+        <span class="eval-evidence">Boca a boca, sem estratégia de canais.</span>
+        <span class="eval-status early">Não validada</span>
+      </div>
+      <div class="eval-row">
+        <span class="eval-dim">Priorização e execução</span>
+        <span class="eval-evidence">Roadmap claro, revisões feitas, critérios de qualidade aplicados.</span>
+        <span class="eval-status strong">Forte</span>
+      </div>
+      <div class="eval-row">
+        <span class="eval-dim">Riscos e incertezas</span>
+        <span class="eval-evidence">Riscos catalogados, armadilhas documentadas, correção de rota feita.</span>
+        <span class="eval-status good">Bem desenvolvido</span>
+      </div>
+      <div class="eval-row">
+        <span class="eval-dim">Capacidade crítica</span>
+        <span class="eval-evidence">Premissa central testável, sinais de abandono identificados.</span>
+        <span class="eval-status good">Bem desenvolvido</span>
+      </div>
+      <div class="eval-row">
+        <span class="eval-dim">Validação e aprendizado</span>
+        <span class="eval-evidence">Marcos claros (teste, instalação), métricas de 30 dias propostas.</span>
+        <span class="eval-status partial">Em estágio inicial</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ Conclusão ============ -->
+  <section>
+    <div class="principle">
+      <p><strong>O que este mapa mostra</strong> O projeto está maduro na construção e na compreensão do problema para uma pessoa. Está fraco em tudo que envolve mais gente: validação de mercado, monetização e aquisição. Isso é perfeitamente aceitável para o estágio atual — o próximo passo correto é validar com a Beatriz, não pesquisar mercado. Se a tese da simplicidade se provar com ela, aí vale investir nas dimensões ainda imaturas.</p>
+    </div>
+    <p class="small">Antes de otimizar a construção, confirme que o produto certo está sendo construído. O primeiro teste e o primeiro mês de uso são a evidência que falta.</p>
+  </section>
+
+  <footer>Framework estratégico · Prontuário Duo Vitta · dezembro de 2026</footer>
+</div>
+</body>
+</html>
