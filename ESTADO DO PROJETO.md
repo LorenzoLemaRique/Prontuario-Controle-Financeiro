@@ -3,7 +3,59 @@
 Documento de passagem. Escrito para um Claude sem contexto desta conversa,
 para continuar exatamente daqui. Última atualização: 4 de dezembro de 2026
 (o projeto virou repositório no GitHub, seção 5; decisão de entregar sem o
-WhatsApp, seção 7).
+WhatsApp, seção 7). **Nunca leu este documento antes? Seção 0.**
+
+---
+
+## 0. Comece por aqui
+
+Se você é um Claude novo nesta pasta, leia esta seção inteira antes de agir.
+Ela diz onde o projeto está hoje; o resto do documento diz por quê.
+
+**O que é.** Dois web apps em Google Apps Script para o consultório de uma
+dentista: prontuário com fotos e odontograma, e controle de receitas e
+despesas. O Lorenzo desenvolve, a Beatriz é a cliente. Tudo em português.
+
+**Onde está o trabalho.** Esta pasta é a árvore de um repositório **privado**:
+`github.com/LorenzoLemaRique/Prontuario-Controle-Financeiro`. Fechar tarefa
+inclui `commit` e `push` (seção 9). Privado é decisão, não acidente (seção 5).
+
+**O que está pronto.** Os dois apps, inteiros, revisados três vezes, com os
+achados das três revisões corrigidos. As 11 suítes de verificação passam
+(`sh "_verificacao/rodar-tudo.sh"`), e os 4 arquivos de código compilam.
+
+**O que NÃO está pronto, e é o fato mais importante deste documento:**
+
+> **Nada neste projeto nunca foi executado no Apps Script.** Nenhuma linha.
+> Toda a verificação é estática ou em dublês, rodando em Node. O Lorenzo sabe
+> disso e valoriza a honestidade sobre isso — não suavize.
+
+**O próximo passo é dele, não seu.** O Lorenzo vai instalar os dois apps na
+**conta Google dele** e rodar o roteiro de 48 itens
+(`PRIMEIRO TESTE.md`, ou a página `claude.ai/artifact/ND8vbdYBvtDa82WU5FP6QD`).
+É a primeira vez que o código roda. **Enquanto ele não voltar com o resultado,
+não há tarefa de código em aberto.** Se ele voltar com falhas, trate cada uma
+como achado novo: reproduza no código atual antes de corrigir.
+
+Depois disso: vídeo chamada com a Beatriz para instalar na conta dela
+(roteiro em `claude.ai/artifact/1Z4nLYR3m7Gt19ZtuXbDcj`, código com botão de
+copiar em `claude.ai/artifact/TvAzoYWFAudMk9wrS5xK6x`). Ordem completa na
+seção 8.
+
+**Quatro regras que não se negociam** (as outras estão na seção 9):
+
+1. **Nunca fale com a Beatriz diretamente.** Tudo passa pelo Lorenzo.
+2. **Só corrija depois do "Sim" dele.** Achado vira relatório, não vira commit.
+3. **O financeiro na conta dela se ATUALIZA, nunca se reinstala.** Reinstalar
+   cria uma segunda planilha e o histórico financeiro dela fica de fora
+   (seção 10).
+4. **O WhatsApp sai desligado na entrega** — `lembrete_preparado` nasce `não`.
+   Não "conserte" isso (seção 7).
+
+**Uma coisa deliberadamente pela metade:** a seção 9 do manual da Beatriz
+descreve o lembrete de WhatsApp, que a instalação dela não vai ter. Ficou
+assim de propósito, esperando a decisão dele depois do teste. Não mexa sem o
+"Sim" (seção 8, "Bloqueado de propósito").
 
 ---
 
