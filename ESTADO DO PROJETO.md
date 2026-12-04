@@ -1,8 +1,9 @@
 # Estado do projeto — Prontuário Duo Vitta
 
 Documento de passagem. Escrito para um Claude sem contexto desta conversa,
-para continuar exatamente daqui. Última atualização: 3 de dezembro de 2026
-(decisão de entregar sem o WhatsApp, seção 7; guias e páginas refeitos, seção 4).
+para continuar exatamente daqui. Última atualização: 4 de dezembro de 2026
+(o projeto virou repositório no GitHub, seção 5; decisão de entregar sem o
+WhatsApp, seção 7).
 
 ---
 
@@ -213,6 +214,41 @@ monta o esqueleto na publicação.
 ---
 
 ## 5. Como verificar o trabalho
+
+### O projeto agora está no GitHub
+
+**`https://github.com/LorenzoLemaRique/Prontuario-Controle-Financeiro`**, e o
+repositório é **PRIVADO**. Desde 04/12 a pasta é um repositório git de verdade,
+com os 46 arquivos (o áudio do pedido original incluído).
+
+Três coisas decididas na hora de subir, que não devem ser desfeitas sem o
+Lorenzo:
+
+- **Privado, não público.** O repositório nasceu público e foi **trocado para
+  privado antes do primeiro push**, porque a pasta tem o nome completo da
+  Beatriz, a marca Duo Vitta com o domínio real, a proposta com valores, o
+  áudio da voz dela e as anotações francas sobre ela deste documento. A regra
+  dele, dita em 29/11: *"não queria que ela tivesse acesso ao código e nenhuma
+  outra pessoa"*. Público → privado não desfaz clone nem indexação; se algum
+  dia for para abrir, tire primeiro o que identifica a cliente.
+- **Commits com o e-mail oculto do GitHub**
+  (`LorenzoLemaRique@users.noreply.github.com`, configurado só neste
+  repositório). O git global dele usa o e-mail do trabalho, que não tem nada a
+  ver com um projeto pessoal.
+- **`.gitattributes` com `* text=auto eol=lf`**, para o repositório guardar LF
+  mesmo trabalhando no Windows, e o `.ogg` marcado como binário.
+
+Não há segredo no repositório — foi conferido: nenhum token, nenhum e-mail, e
+os telefones no código são todos de exemplo. O token do WhatsApp mora nas
+propriedades do script, por desenho.
+
+Comandos do dia a dia:
+
+```bash
+git add -A && git commit -m "..." && git push
+```
+
+### Nada nunca rodou no Apps Script
 
 **Nada nunca foi executado no Apps Script.** Não há como fazer isso daqui.
 Toda a verificação é estática ou em dublês. Seja honesto sobre isso com o
