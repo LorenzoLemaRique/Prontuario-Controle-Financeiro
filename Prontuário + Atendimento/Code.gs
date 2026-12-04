@@ -61,9 +61,10 @@ const C_FOTOS = { ID: 0, PAC_ID: 1, PROC_ID: 2, DATA: 3, MOMENTO: 4, LEGENDA: 5,
                   FILE_ID: 6, CRIADO: 7, THUMB: 8 };
 
 const H_AGENDA = ['ID', 'Paciente ID', 'Paciente', 'Telefone', 'Data', 'Hora',
-                  'Procedimento', 'Status', 'Confirmação enviada', 'Criado em'];
+                  'Procedimento', 'Status', 'Confirmação enviada', 'Criado em',
+                  'Calendar Event ID'];
 const C_AGENDA = { ID: 0, PAC_ID: 1, PAC_NOME: 2, TEL: 3, DATA: 4, HORA: 5,
-                   PROC: 6, STATUS: 7, CONFIRM: 8, CRIADO: 9 };
+                   PROC: 6, STATUS: 7, CONFIRM: 8, CRIADO: 9, CAL_ID: 10 };
 
 /**
  * Procedimentos e preços sugeridos. Depois de criada, quem manda é a aba
@@ -112,7 +113,13 @@ const SEED_CONFIG = [
    'os dois caminhos aparecem ao mesmo tempo'],
   ['lembrete_texto', LEMBRETE_TEXTO_PADRAO,
    'Texto do lembrete preparado. {nome} vira o primeiro nome, {data} vira ' +
-   '03/12, {hora} vira 10:00 e {procedimento} vira o procedimento marcado']
+   '03/12, {hora} vira 10:00 e {procedimento} vira o procedimento marcado'],
+  ['calendar_ativo', 'sim',
+   'Sincroniza a agenda com o Google Calendar dela. Cada horário marcado vira ' +
+   'um evento no calendário; cancelar ou apagar remove. Troque para "não" se ' +
+   'ela não quiser usar o Google Calendar'],
+  ['calendar_duracao', 60,
+   'Duração padrão dos eventos no Google Calendar, em minutos']
 ];
 
 /* ============================================================
@@ -1209,18 +1216,27 @@ function saveAgendamento(h) {
   const hora = String(h.hora || '').trim();
   if (!/^\d{2}:\d{2}$/.test(hora)) throw new Error('Informe o horário.');
 
+  const cfg = getConfig_(ss);
+  const proc = String(h.procedimento || '').trim();
+
   if (h.id) {
     const row = findRowById_(sheet, h.id, C_AGENDA.ID);
     if (row < 0) throw new Error('Horário não encontrado.');
     sheet.getRange(row, C_AGENDA.DATA + 1).setValue(dataDate);
     sheet.getRange(row, C_AGENDA.HORA + 1).setValue(hora);
-    sheet.getRange(row, C_AGENDA.PROC + 1).setValue(String(h.procedimento || '').trim());
+    sheet.getRange(row, C_AGENDA.PROC + 1).setValue(proc);
     // Mudou data ou hora: a confirmação antiga não vale mais.
     sheet.getRange(row, C_AGENDA.CONFIRM + 1).setValue('');
+
+    var existingCalId = String(sheet.getRange(row, C_AGENDA.CAL_ID + 1).getValue() || '').trim();
+    atualizarEventoCalendar_(existingCalId, paciente.nome, proc, dataDate, hora, cfg);
+
     return { ok: true, id: h.id };
   }
 
   const id = newId_('H');
+  const calEventId = criarEventoCalendar_(paciente.nome, proc, dataDate, hora, cfg);
+
   const row = new Array(H_AGENDA.length).fill('');
   row[C_AGENDA.ID]       = id;
   row[C_AGENDA.PAC_ID]   = pacienteId;
@@ -1228,9 +1244,10 @@ function saveAgendamento(h) {
   row[C_AGENDA.TEL]      = paciente.telefone;
   row[C_AGENDA.DATA]     = dataDate;
   row[C_AGENDA.HORA]     = hora;
-  row[C_AGENDA.PROC]     = String(h.procedimento || '').trim();
+  row[C_AGENDA.PROC]     = proc;
   row[C_AGENDA.STATUS]   = 'Marcado';
   row[C_AGENDA.CRIADO]   = new Date();
+  row[C_AGENDA.CAL_ID]   = calEventId;
 
   const target = nextRow_(sheet);
   sheet.getRange(target, 1, 1, H_AGENDA.length).setValues([row]);
@@ -1243,6 +1260,13 @@ function setStatusAgenda(id, status) {
   const row = findRowById_(sheet, id, C_AGENDA.ID);
   if (row < 0) return { ok: false, error: 'Não encontrado.' };
   sheet.getRange(row, C_AGENDA.STATUS + 1).setValue(status);
+
+  if (status === 'Cancelado') {
+    var calId = String(sheet.getRange(row, C_AGENDA.CAL_ID + 1).getValue() || '').trim();
+    removerEventoCalendar_(calId);
+    sheet.getRange(row, C_AGENDA.CAL_ID + 1).setValue('');
+  }
+
   return { ok: true };
 }
 
@@ -1251,8 +1275,70 @@ function deleteAgendamento(id) {
   const sheet = ss.getSheetByName(SHEET_AGENDA);
   const row = findRowById_(sheet, id, C_AGENDA.ID);
   if (row < 0) return { ok: false, error: 'Não encontrado.' };
+
+  var calId = String(sheet.getRange(row, C_AGENDA.CAL_ID + 1).getValue() || '').trim();
+  removerEventoCalendar_(calId);
+
   sheet.deleteRow(row);
   return { ok: true };
+}
+
+/* ============================================================
+   Google Calendar — cria, atualiza e remove eventos
+   ============================================================ */
+
+function calendarAtivo_(cfg) {
+  return String(cfg.calendar_ativo || 'sim').trim().toLowerCase() === 'sim';
+}
+
+function calendarDuracao_(cfg) {
+  var min = parseInt(cfg.calendar_duracao, 10);
+  return (min > 0) ? min : 60;
+}
+
+function criarEventoCalendar_(nome, procedimento, dataDate, hora, cfg) {
+  if (!calendarAtivo_(cfg)) return '';
+  try {
+    var cal = CalendarApp.getDefaultCalendar();
+    var partes = String(hora).split(':');
+    var inicio = new Date(dataDate);
+    inicio.setHours(parseInt(partes[0], 10), parseInt(partes[1], 10), 0, 0);
+    var fim = new Date(inicio.getTime() + calendarDuracao_(cfg) * 60000);
+    var titulo = nome + (procedimento ? ' — ' + procedimento : '');
+    var evento = cal.createEvent(titulo, inicio, fim);
+    return evento.getId();
+  } catch (e) {
+    Logger.log('Calendar: erro ao criar evento — ' + e.message);
+    return '';
+  }
+}
+
+function atualizarEventoCalendar_(eventId, nome, procedimento, dataDate, hora, cfg) {
+  if (!eventId || !calendarAtivo_(cfg)) return;
+  try {
+    var cal = CalendarApp.getDefaultCalendar();
+    var evento = cal.getEventById(eventId);
+    if (!evento) return;
+    var partes = String(hora).split(':');
+    var inicio = new Date(dataDate);
+    inicio.setHours(parseInt(partes[0], 10), parseInt(partes[1], 10), 0, 0);
+    var fim = new Date(inicio.getTime() + calendarDuracao_(cfg) * 60000);
+    evento.setTitle(nome + (procedimento ? ' — ' + procedimento : ''));
+    evento.setTime(inicio, fim);
+  } catch (e) {
+    Logger.log('Calendar: erro ao atualizar evento — ' + e.message);
+  }
+}
+
+function removerEventoCalendar_(eventId) {
+  if (!eventId) return;
+  try {
+    var cal = CalendarApp.getDefaultCalendar();
+    var evento = cal.getEventById(eventId);
+    if (evento) evento.deleteEvent();
+  } catch (e) {
+    Logger.log('Calendar: erro ao remover evento — ' + e.message);
+  }
 }
 
 /**

@@ -445,6 +445,19 @@
     white-space: nowrap;
     flex-shrink: 0;
   }
+  .lrow-obs {
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-top: 4px;
+    padding: 6px 8px;
+    background: var(--surface-sunken);
+    border-radius: 6px;
+    display: none;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  .lrow.obs-open .lrow-obs { display: block; }
+  .lrow.has-obs .lrow-meta { cursor: pointer; }
   .lrow-chev { color: var(--baseline); font-size: 18px; flex-shrink: 0; }
 
   .hora-chip {

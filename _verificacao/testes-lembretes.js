@@ -408,8 +408,8 @@ console.log('8. tela Hoje');
   ok('o botão de enviar é um <a>, não window.open',
      js.indexOf("createElement('a')") > -1 &&
      js.indexOf('window.open') === -1);
-  ok('o <a> sai do iframe do Apps Script (target _top)',
-     /a\.target = '_top'/.test(js));
+  ok('o <a> abre aba nova fora do iframe (target _blank)',
+     /a\.target = '_blank'/.test(js));
   ok('o clique não cancela a navegação',
      js.indexOf('marcarLembreteLocal(it, true)') > -1 &&
      !/wa-btn[\s\S]{0,400}\.preventDefault\(/.test(js));

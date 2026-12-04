@@ -933,7 +933,7 @@
       var a = document.createElement('a');
       a.className = 'wa-btn';
       a.href = it.link;
-      a.target = '_top';
+      a.target = '_blank';
       a.rel = 'noopener';
       a.textContent = 'enviar';
       a.addEventListener('click', function () {
@@ -1276,7 +1276,7 @@
 
     procs.forEach(function (p) {
       var row = document.createElement('div');
-      row.className = 'lrow';
+      row.className = 'lrow' + (p.obs ? ' has-obs' : '');
 
       var main = document.createElement('div');
       main.className = 'lrow-main';
@@ -1289,11 +1289,22 @@
       meta.className = 'lrow-meta';
       var partes = [dateShort(p.data)];
       if (p.dentes) partes.push('dentes ' + p.dentes);
-      if (p.obs) partes.push(p.obs);
+      if (p.obs) partes.push('obs');
       meta.textContent = partes.join(' · ');
 
       main.appendChild(titulo);
       main.appendChild(meta);
+
+      if (p.obs) {
+        var obsDiv = document.createElement('div');
+        obsDiv.className = 'lrow-obs';
+        obsDiv.textContent = p.obs;
+        main.appendChild(obsDiv);
+        main.addEventListener('click', function (e) {
+          if (e.target.closest('.icon-btn')) return;
+          row.classList.toggle('obs-open');
+        });
+      }
 
       var valor = document.createElement('div');
       valor.className = 'lrow-value';
@@ -1315,7 +1326,6 @@
             showToast(res && res.horarioVoltou
               ? 'Atendimento apagado. O horário voltou para a agenda.'
               : 'Atendimento apagado.');
-            // O horário voltou a "Marcado": a agenda em memória está velha.
             if (res && res.horarioVoltou) recarregarAgenda();
             abrirFicha(state.pacienteId);
           })

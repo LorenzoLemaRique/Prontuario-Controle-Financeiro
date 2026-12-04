@@ -1,0 +1,6 @@
+- Run `sh "_verificacao/rodar-tudo.sh"` to check the project; it exits 1 if any suite fails.
+- Find rows with `findRowById_` and add new rows with `nextRow_`, never by position.
+- Name private functions in `Code.gs` with a trailing underscore.
+- Keep user-editable values such as procedures, prices, and categories in spreadsheet tabs, not in code.
+- Finishing a task includes committing and pushing the changes to the repository.
+- There is no build step; the apps are copied into the Apps Script editor in the order their install guide describes.

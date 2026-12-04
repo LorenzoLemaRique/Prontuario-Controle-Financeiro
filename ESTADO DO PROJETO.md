@@ -2,8 +2,9 @@
 
 Documento de passagem. Escrito para um Claude sem contexto desta conversa,
 para continuar exatamente daqui. Última atualização: 4 de dezembro de 2026
-(o projeto virou repositório no GitHub, seção 5; decisão de entregar sem o
-WhatsApp, seção 7). **Nunca leu este documento antes? Seção 0.**
+(ajustes pós-teste: WhatsApp abre aba nova, obs expandível no histórico,
+integração com Google Calendar — seções 4, 6, 7 e 10).
+**Nunca leu este documento antes? Seção 0.**
 
 ---
 
@@ -176,9 +177,9 @@ função nova no servidor sem entrar lá faz o verificador acusar, de propósito
 
 **Chaves da aba `Config`:** `origens_lancam_receita`, `antecedencia_horas`,
 `forma_padrao`, `whatsapp_ativo`, `lembrete_preparado` (**nasce `não`** desde
-03/12) e
-`lembrete_texto` (o texto da mensagem, com `{nome}`, `{data}`, `{hora}` e
-`{procedimento}`).
+03/12), `lembrete_texto` (o texto da mensagem, com `{nome}`, `{data}`, `{hora}`
+e `{procedimento}`), `calendar_ativo` (**nasce `sim`** desde 04/12) e
+`calendar_duracao` (60 minutos, duração dos eventos no Google Calendar).
 
 **Funções só para rodar no editor do Apps Script:** `setup`, `ligarFinanceiro`,
 `configurarWhatsApp`, `instalarRobo`, `desinstalarRobo`, `enviarConfirmacoes`,
@@ -346,7 +347,7 @@ node --check <copia do Code.gs com extensao .js>
 # JavaScript.html: tire a primeira e a ultima linha (<script> e </script>) antes
 ```
 
-**Estado em 03/12/2026: as 11 verificações passam (10, 50, 52, 66, 87, 87, 25,
+**Estado em 04/12/2026: as 11 verificações passam (10, 50, 52, 66, 87, 87, 25,
 38, 19, 20, 33 ok) e os 4 arquivos de código (os dois `Code.gs` e os dois
 `JavaScript.html`) compilam.**
 
@@ -505,6 +506,37 @@ Nenhuma revisão nova. O dia foi a decisão da seção 7 e a documentação dela
 5. **`verify-instalacao.js`** passou a conferir o guia novo (33 ok, com as 10
    linhas de arquivo dele), e `rodar-tudo.sh` roda as 11 suítes mais o
    `node --check` dos 4 arquivos de código.
+
+### Ajustes pós-teste (04/12, após o primeiro teste na conta do Lorenzo)
+
+O Lorenzo rodou o primeiro teste e pediu três ajustes:
+
+1. **Link do WhatsApp abre aba nova.** O `<a>` do cartão de lembretes usava
+   `target="_top"`, que saía do iframe mas navegava a mesma aba — perdia o app.
+   Agora é `target="_blank"`: abre aba nova e ela volta ao app. O teste em
+   `testes-lembretes.js` foi atualizado.
+2. **Observações expandem no histórico.** A obs do atendimento antes aparecia
+   comprimida na mesma linha do meta. Agora a linha mostra "obs" como indicador
+   e o toque expande/recolhe o texto completo (`lrow-obs`, toggle por
+   `obs-open`). CSS novo em `Stylesheet.html`.
+3. **Integração com Google Calendar.** Cada agendamento marcado cria um evento
+   no Google Calendar da conta dela; editar atualiza, cancelar ou apagar remove.
+   - Nova coluna `Calendar Event ID` no fim de `H_AGENDA` (índice 10, não mexe
+     nos anteriores).
+   - Novas chaves na aba `Config`: `calendar_ativo` (nasce `sim`) e
+     `calendar_duracao` (60 minutos).
+   - Funções: `criarEventoCalendar_`, `atualizarEventoCalendar_`,
+     `removerEventoCalendar_`, todas com `try/catch` que loga e segue — falha
+     no Calendar nunca impede o agendamento.
+   - Hooks em `saveAgendamento` (cria ou atualiza), `setStatusAgenda` (remove
+     ao cancelar), `deleteAgendamento` (remove ao apagar).
+   - **Adiciona o escopo `calendar`** na tela de autorização. O título do
+     evento é "Nome — Procedimento", a duração vem da config.
+   - Para desligar: `calendar_ativo = não` na aba `Config`.
+
+As páginas de instalação (`instalar-os-dois.html`, `instalar-prontuario.html`,
+`guia-prontuario.html`) tiveram os "N linhas" atualizados para 1930/893/2037.
+**Precisam ser republicadas** para servir o código novo.
 
 ---
 
@@ -871,3 +903,13 @@ nenhuma parte deste sistema**, o que já foi perguntado e respondido.
 - **O ID do atendimento vem do aparelho.** `state.atend.id` nasce em
   `abrirAtendimento` e não muda entre tentativas; é ele que impede a
   duplicata. Não gere um ID novo no tratador de falha.
+- **Google Calendar adiciona escopo OAuth.** O `CalendarApp.getDefaultCalendar()`
+  faz o Google pedir "Ver, editar, compartilhar e excluir permanentemente todos
+  os calendários" na tela de autorização, mesmo que `calendar_ativo` esteja
+  `não`. É o mesmo caso do WhatsApp (o Google lê o código, não a config).
+  Desligar na config não remove a permissão — para remover, tire as chamadas
+  ao `CalendarApp` do código.
+- **Evento órfão no Calendar.** Se o evento for apagado diretamente no Calendar
+  (não pelo app), o app guarda o ID velho e as chamadas de atualizar/remover
+  silenciosamente não fazem nada. Não é problema: o agendamento no app continua
+  funcionando, e um novo evento será criado se ela remarcar.
