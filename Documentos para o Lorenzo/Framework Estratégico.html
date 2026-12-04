@@ -234,6 +234,7 @@
       <a href="#d12"><strong>12. Gestão de riscos e incertezas</strong><span>O que pode dar errado</span></a>
       <a href="#d13"><strong>13. Capacidade crítica</strong><span>Quando mudar de direção</span></a>
       <a href="#d14"><strong>14. Validação e aprendizado contínuo</strong><span>Como medir sucesso</span></a>
+      <a href="#evolucao"><strong>15. Visão de evolução tecnológica</strong><span>De projeto pessoal a produto</span></a>
       <a href="#eval"><strong>Avaliação consolidada</strong><span>Maturidade por dimensão</span></a>
     </div>
   </section>
@@ -680,6 +681,86 @@
     </div>
   </section>
 
+  <!-- ============ 15. Visão de evolução ============ -->
+  <section class="dim" id="evolucao">
+    <div class="dim-header">
+      <span class="dim-num">15</span>
+      <h2>Visão de evolução tecnológica</h2>
+    </div>
+    <p>Se o projeto provar valor com a Beatriz, como ele evolui de projeto pessoal para produto? E a plataforma atual (Apps Script) aguenta essa evolução?</p>
+
+    <div class="principle">
+      <p><strong>O insight central</strong> O que faz o prontuário parecer feito para a Beatriz não é o Apps Script — é que os procedimentos, as origens, os preços e as cores são dela. Isso é configuração, não código. O Code.gs é o mesmo para qualquer dentista; o que muda é o conteúdo das abas. "Personalizado" não exige código diferente para cada cliente — exige experiência diferente para cada cliente, via configuração.</p>
+    </div>
+
+    <div class="item">
+      <div class="item-head"><span class="tag c">Conhecimento</span><h4>70-80% da estrutura é comum entre profissões de saúde</h4></div>
+      <p>Agenda, financeiro, lembrete, cadastro de pacientes: todo profissional autônomo de saúde precisa disso. O que muda é o módulo clínico — odontograma para dentista, mapa corporal para fisioterapeuta, plano alimentar para nutricionista, anotações de sessão para psicólogo.</p>
+    </div>
+
+    <div class="item">
+      <div class="item-head"><span class="tag c">Conhecimento</span><h4>O Apps Script é ideal para a fase de descoberta</h4></div>
+      <p>Zero custo, instalação rápida, dados na conta do usuário. Para validar com 1-5 clientes, copiar o projeto e adaptar as abas de configuração funciona bem. Não precisa de servidor, deploy ou banco de dados.</p>
+    </div>
+
+    <div class="item">
+      <div class="item-head"><span class="tag c">Conhecimento</span><h4>O Apps Script não escala para produto</h4></div>
+      <p>Com 10+ clientes: manutenção separada por instalação, sem deploy centralizado, sem correção de bug que valha para todos, sem onboarding self-service. Cada cliente é um projeto manual. Sem offline. Limite de 10M células por planilha.</p>
+    </div>
+
+    <div class="item">
+      <div class="item-head"><span class="tag h">Hipótese</span><h4>PWA + backend gratuito é o caminho natural de escala</h4></div>
+      <p>Supabase (PostgreSQL + storage grátis), Firebase (Firestore + storage grátis) ou Cloudflare (D1 + R2 grátis) como backend. PWA como frontend: funciona no iPad, suporta offline via service worker, aceita Apple Pencil. Um app, várias contas. Um bug corrigido vale para todos.</p>
+      <p class="detail">Tradeoff: exige reescrita do frontend e migração do backend de planilha para banco relacional. É investimento de desenvolvimento significativo.</p>
+    </div>
+
+    <div class="item">
+      <div class="item-head"><span class="tag h">Hipótese</span><h4>Plataformas low-code (AppSheet, Glide) não servem</h4></div>
+      <p>Oferecem rapidez, mas limitam o controle de UI. O odontograma clicável, o canvas com Apple Pencil e as fotos clínicas com compressão no cliente são componentes visuais que essas plataformas não suportam bem. E a identidade visual personalizada (cores, fontes, marca do consultório) fica genérica.</p>
+    </div>
+
+    <div class="item">
+      <div class="item-head"><span class="tag h">Hipótese</span><h4>Arquitetura de módulos por profissão funciona</h4></div>
+      <p>Núcleo comum (agenda, financeiro, pacientes, lembrete) + módulo clínico por tipo de profissional. Cada profissional cria a conta, escolhe a profissão, e a interface se adapta. Mas: nunca testamos esse modelo, e o escopo de "módulo clínico" para cada profissão é uma incógnita.</p>
+    </div>
+
+    <div class="item">
+      <div class="item-head"><span class="tag i">Incerteza</span><h4>Quando é hora de migrar?</h4></div>
+      <p>Qual sinal justifica o investimento de reescrita? 5 clientes pedindo? 10? Uma receita mensal mínima? Reescrever cedo demais é desperdício; tarde demais é dívida técnica insustentável. Não definimos o gatilho.</p>
+    </div>
+
+    <div class="item">
+      <div class="item-head"><span class="tag i">Incerteza</span><h4>Os dados saem da conta Google do usuário</h4></div>
+      <p>No modelo produto (PWA + Supabase), os dados vão para um banco central, não ficam mais na conta Google da dentista. Isso é melhor tecnicamente (backup, escala, features), mas pior para o argumento "seus dados são seus". Como o público reagiria? É barreira de adoção?</p>
+    </div>
+
+    <h3>O caminho em fases</h3>
+
+    <div class="item" style="border-left: 4px solid var(--teal); border-color: var(--teal);">
+      <div class="item-head"><span class="tag c">Fase atual</span><h4>1. Validar com a Beatriz — Apps Script</h4></div>
+      <p>Instalar, testar, observar por 30 dias. Responder: ela usa todo dia? O que incomoda? O que falta? Custo: zero. Risco: só o tempo investido.</p>
+    </div>
+
+    <div class="item" style="border-left: 4px solid var(--gold); border-color: var(--gold);">
+      <div class="item-head"><span class="tag h">Próxima</span><h4>2. Testar com 2-3 dentistas — Apps Script (cópia)</h4></div>
+      <p>Copiar o projeto, adaptar configuração, instalar via vídeo chamada. Objetivo: confirmar que o problema não é só da Beatriz. Aprender o que é universal e o que é dela. Custo: tempo de instalação.</p>
+    </div>
+
+    <div class="item" style="border-left: 4px solid var(--blue); border-color: var(--blue);">
+      <div class="item-head"><span class="tag i">Futura</span><h4>3. Construir o produto — PWA + backend gratuito</h4></div>
+      <p>Só se a fase 2 confirmar demanda. Reescrever como PWA com Supabase ou Firebase. Núcleo comum + módulos. Onboarding self-service. Um deploy, muitos usuários. Custo: desenvolvimento significativo, free tier cobre a operação inicial.</p>
+    </div>
+
+    <div class="item" style="border-left: 4px solid var(--muted); border-color: var(--muted);">
+      <div class="item-head"><span class="tag i">Eventual</span><h4>4. Expandir para outras profissões</h4></div>
+      <p>Só se a fase 3 provar com dentistas. Adicionar módulo de fisioterapia, nutrição, psicologia. Cada módulo é uma aposta separada que precisa de validação própria com profissionais daquela área.</p>
+    </div>
+
+    <div class="principle">
+      <p><strong>A regra de ouro</strong> Não pule fases. Cada fase existe para responder uma pergunta que a fase seguinte pressupõe resolvida. Fase 1: o produto certo está sendo construído? Fase 2: o problema é de mais gente? Fase 3: escala justifica o investimento? Fase 4: o modelo serve para outras profissões?</p>
+    </div>
+  </section>
+
   <!-- ============ Avaliação consolidada ============ -->
   <section id="eval">
     <div class="eyebrow">Avaliação consolidada</div>
@@ -757,13 +838,18 @@
         <span class="eval-evidence">Marcos claros (teste, instalação), métricas de 30 dias propostas.</span>
         <span class="eval-status partial">Em estágio inicial</span>
       </div>
+      <div class="eval-row">
+        <span class="eval-dim">Evolução tecnológica</span>
+        <span class="eval-evidence">Fases definidas, plataformas mapeadas, gatilho de migração não definido.</span>
+        <span class="eval-status good">Bem encaminhado</span>
+      </div>
     </div>
   </section>
 
   <!-- ============ Conclusão ============ -->
   <section>
     <div class="principle">
-      <p><strong>O que este mapa mostra</strong> O projeto está maduro na construção e na compreensão do problema para uma pessoa. Está fraco em tudo que envolve mais gente: validação de mercado, monetização e aquisição. Isso é perfeitamente aceitável para o estágio atual — o próximo passo correto é validar com a Beatriz, não pesquisar mercado. Se a tese da simplicidade se provar com ela, aí vale investir nas dimensões ainda imaturas.</p>
+      <p><strong>O que este mapa mostra</strong> O projeto está maduro na construção e na compreensão do problema para uma pessoa. Está fraco em tudo que envolve mais gente: validação de mercado, monetização e aquisição. A visão de evolução tecnológica está mapeada em quatro fases, do Apps Script ao produto em PWA, com a regra de não pular fases. O próximo passo correto é validar com a Beatriz, não pesquisar mercado nem reescrever plataforma.</p>
     </div>
     <p class="small">Antes de otimizar a construção, confirme que o produto certo está sendo construído. O primeiro teste e o primeiro mês de uso são a evidência que falta.</p>
   </section>
