@@ -1,0 +1,517 @@
+<title>Atualizar o Financeiro</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Lustria&display=swap">
+<style>
+  /* Layout: uma sequência de 6 passos, em três partes — conferir o que está
+     lá hoje, trocar o código, e confirmar. As duas conferências vêm ANTES de
+     propósito: o app dela roda a versão com o bug, então a primeira coisa é
+     descobrir se ele já disparou. */
+  :root {
+    --page:     #FBF8F1;
+    --card:     #FDFBF6;
+    --sunken:   #EFECE3;
+    --ink:      #303030;
+    --ink-2:    #5C5A57;
+    --muted:    #857D72;
+    --line:     #E3DED5;
+    --gold:     #9C6A28;
+    --gold-wash:#F6EDDF;
+    --teal:     #00705C;
+    --teal-wash:#E0F0EC;
+    --bad:      #B5342A;
+    --bad-wash: #FAE8E5;
+    --on-gold:  #FFFFFF;
+
+    --f-title: "Lustria", Georgia, "Times New Roman", serif;
+    --f-sans:  "DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --f-mono:  ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --page: #141210; --card: #1E1B17; --sunken: #2A251F;
+      --ink: #F5F1EA; --ink-2: #C8C0B4; --muted: #978F82; --line: #332D26;
+      --gold: #D9A85C; --gold-wash: #2E2519;
+      --teal: #2CC2A4; --teal-wash: #12302A;
+      --bad: #E8705F; --bad-wash: #3A201C;
+      --on-gold: #1A1611;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --page: #141210; --card: #1E1B17; --sunken: #2A251F;
+    --ink: #F5F1EA; --ink-2: #C8C0B4; --muted: #978F82; --line: #332D26;
+    --gold: #D9A85C; --gold-wash: #2E2519;
+    --teal: #2CC2A4; --teal-wash: #12302A;
+    --bad: #E8705F; --bad-wash: #3A201C;
+    --on-gold: #1A1611;
+    color-scheme: dark;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--page);
+    color: var(--ink);
+    font-family: var(--f-sans);
+    font-size: 16px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap {
+    max-width: 720px;
+    margin: 0 auto;
+    padding-block: 36px 72px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+  }
+
+  h1, h2, h3 { font-family: var(--f-title); font-weight: 400; margin: 0; text-wrap: balance; }
+  h1 { font-size: clamp(27px, 6vw, 36px); line-height: 1.14; }
+  h2 { font-size: 17px; line-height: 1.3; }
+  h3 { font-size: 22px; line-height: 1.22; }
+  p { margin: 0; max-width: 62ch; }
+  .eyebrow {
+    font-size: 11px; font-weight: 600; letter-spacing: 0.14em;
+    text-transform: uppercase; color: var(--gold);
+  }
+  .lead { color: var(--ink-2); }
+  .small { font-size: 13.5px; color: var(--muted); max-width: 62ch; }
+  code {
+    font-family: var(--f-mono); font-size: 0.88em;
+    background: var(--sunken); border-radius: 5px; padding: 2px 6px;
+  }
+
+  .top { display: flex; flex-direction: column; gap: 12px; }
+
+  /* ---------- Barra de progresso, fixa no topo ---------- */
+  .barra {
+    position: sticky;
+    top: env(safe-area-inset-top, 0px);
+    z-index: 5;
+    display: flex; align-items: center; gap: 12px;
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 12px; padding: 11px 14px;
+  }
+  body::before {
+    content: ""; position: fixed; inset: 0 0 auto;
+    height: env(safe-area-inset-top, 0px); z-index: 10;
+    background: var(--page);
+  }
+  .barra-trilho {
+    flex: 1; height: 7px; border-radius: 999px; background: var(--sunken);
+    overflow: hidden; min-width: 0;
+  }
+  .barra-cheio {
+    height: 100%; width: 0; border-radius: 999px; background: var(--gold);
+    transition: width .25s ease;
+  }
+  @media (prefers-reduced-motion: reduce) { .barra-cheio { transition: none; } }
+  .barra-txt {
+    font-size: 13px; font-variant-numeric: tabular-nums; color: var(--ink-2);
+    white-space: nowrap; font-weight: 500;
+  }
+  .barra button {
+    font: inherit; font-size: 12.5px; background: none; color: var(--muted);
+    border: 1px solid var(--line); border-radius: 8px; padding: 5px 10px;
+    cursor: pointer; white-space: nowrap;
+  }
+  .barra button:hover { color: var(--ink); }
+
+  /* ---------- Cabeçalho de parte ---------- */
+  .parte {
+    display: flex; flex-direction: column; gap: 5px;
+    border-top: 2px solid var(--gold); padding-top: 14px; margin-top: 6px;
+  }
+
+  /* ---------- Passos ---------- */
+  .passos { display: flex; flex-direction: column; gap: 10px; }
+  .passo {
+    display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 14px;
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 12px; padding: 15px 16px; align-items: start;
+  }
+  .passo.feito { background: var(--page); }
+  .passo.feito .passo-n { background: var(--teal); border-color: var(--teal); color: var(--on-gold); }
+  .passo.feito > .corpo > h2 { color: var(--muted); text-decoration: line-through; }
+
+  .passo-n {
+    width: 28px; height: 28px; border-radius: 50%; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 700; font-family: var(--f-sans);
+    background: var(--gold); color: var(--on-gold); border: 1px solid var(--gold);
+    cursor: pointer; padding: 0; font-variant-numeric: tabular-nums;
+    margin-top: 1px;
+  }
+  .passo-n:focus-visible, .copiar:focus-visible, .barra button:focus-visible {
+    outline: 2px solid var(--gold); outline-offset: 2px;
+  }
+  .corpo { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+  .corpo p { font-size: 14.5px; color: var(--ink-2); }
+  .corpo ul, .corpo ol {
+    margin: 0; padding-left: 20px; font-size: 13.5px; color: var(--muted);
+    display: flex; flex-direction: column; gap: 4px;
+  }
+  .corpo ul b, .corpo ol b { color: var(--ink-2); }
+
+  /* ---------- Linha de arquivo ---------- */
+  .arquivos { display: flex; flex-direction: column; gap: 8px; margin-top: 2px; }
+  .arq {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px 12px; align-items: center;
+    background: var(--sunken); border-radius: 10px; padding: 10px 12px;
+  }
+  .arq.pronto { background: var(--teal-wash); }
+  .arq-nome {
+    font-family: var(--f-mono); font-size: 14px; font-weight: 600; color: var(--ink);
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .arq-meta { grid-column: 1; font-size: 12px; color: var(--muted); }
+  .arq-meta b { font-family: var(--f-mono); font-weight: 600; color: var(--ink-2); }
+  .copiar {
+    grid-row: 1 / span 2; grid-column: 2;
+    font: inherit; font-size: 14px; font-weight: 600;
+    background: var(--gold); color: var(--on-gold);
+    border: none; border-radius: 9px; padding: 11px 18px;
+    cursor: pointer; white-space: nowrap; min-width: 112px;
+  }
+  .copiar[disabled] { opacity: .45; cursor: default; }
+  .copiar.ok { background: var(--teal); }
+  @media (max-width: 460px) {
+    .arq { grid-template-columns: minmax(0, 1fr); }
+    .copiar { grid-row: auto; grid-column: 1; width: 100%; }
+  }
+
+  .manual { margin-top: 6px; display: none; flex-direction: column; gap: 6px; }
+  .manual.on { display: flex; }
+  .manual textarea {
+    width: 100%; height: 90px; font-family: var(--f-mono); font-size: 11px;
+    border: 1px solid var(--gold); border-radius: 8px; padding: 8px;
+    background: var(--card); color: var(--ink); resize: vertical;
+  }
+
+  /* ---------- Avisos ---------- */
+  .nota {
+    display: flex; flex-direction: column; gap: 3px;
+    padding: 12px 14px; border-radius: 10px; font-size: 14.5px;
+    border-left: 3px solid var(--gold); background: var(--gold-wash); color: var(--ink-2);
+  }
+  .nota strong { color: var(--ink); font-weight: 600; }
+  .nota.cuidado { border-left-color: var(--bad); background: var(--bad-wash); color: var(--bad); }
+  .nota.cuidado strong { color: var(--bad); }
+  .nota.certo { border-left-color: var(--teal); background: var(--teal-wash); color: var(--ink-2); }
+
+  /* ---------- O que muda ---------- */
+  .muda {
+    display: flex; flex-direction: column; gap: 10px;
+    background: var(--card); border: 2px solid var(--gold);
+    border-radius: 14px; padding: 18px 20px;
+  }
+  .muda-item { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 12px; }
+  .muda-item > span:first-child { font-size: 15px; line-height: 1.5; }
+  .muda-item b { display: block; font-size: 15px; color: var(--ink); }
+  .muda-item em { font-style: normal; font-size: 14px; color: var(--ink-2); }
+
+  footer {
+    font-size: 13px; color: var(--muted);
+    border-top: 1px solid var(--line); padding-top: 16px;
+  }
+</style>
+
+<div class="wrap">
+
+  <div class="top">
+    <div class="eyebrow">Apps Script · conta da Beatriz</div>
+    <h1>Atualizar o Financeiro</h1>
+    <p class="lead">Troca só o <code>Código.gs</code> do projeto que já existe. Os quatro HTML continuam iguais, a URL continua a mesma e <strong>nenhum dado é tocado</strong>.</p>
+  </div>
+
+  <div class="barra">
+    <div class="barra-trilho"><div class="barra-cheio" id="cheio"></div></div>
+    <span class="barra-txt" id="progresso">0 de 6</span>
+    <button type="button" id="zerar">Zerar</button>
+  </div>
+
+  <div class="nota cuidado">
+    <strong>Não crie projeto novo. Em nenhuma hipótese.</strong>
+    <span>O <code>setup()</code> de um projeto novo não procura a planilha que já existe — ele cria uma <em>segunda</em> <code>Consultório — Receitas e Despesas</code>, e o histórico dela fica de fora. Pior: o prontuário acha a planilha do financeiro <strong>pelo nome</strong>, e com duas iguais pode gravar na vazia. Tudo aqui acontece dentro do projeto que ela já usa.</span>
+  </div>
+
+  <div class="muda">
+    <div class="eyebrow">O que esta versão conserta</div>
+    <div class="muda-item">
+      <span>⚠</span>
+      <div><b>A planilha não é mais trocada por uma vazia</b>
+      <em>Na versão que ela tem, qualquer falha do Google ao abrir a planilha cai no fluxo que <strong>cria outra</strong> e grava o ID novo por cima. O histórico não é apagado — continua no Drive — mas o app para de apontar para ele e tudo que ela lançar depois vai para o lugar errado. Agora o app tenta duas vezes e, se não abrir, mostra "Não consegui abrir a planilha agora. Espere um pouco e tente de novo. Nada foi perdido." Nunca cria nada.</em></div>
+    </div>
+    <div class="muda-item">
+      <span>·</span>
+      <div><b>A aba vazia de fábrica sai em qualquer idioma</b>
+      <em>A limpeza conhecia só <code>Sheet1</code> e <code>Planilha1</code>; agora inclui <code>Página1</code>. Só apaga aba vazia, e nunca a última que sobrar.</em></div>
+    </div>
+    <div class="muda-item">
+      <span>✓</span>
+      <div><b>O <code>nextRow_</code> já estava na versão dela</b>
+      <em>A aba Lançamentos já cresce em vez de quebrar no lançamento 1000. Esse não é novidade desta troca.</em></div>
+    </div>
+  </div>
+
+  <div class="passos" id="passos">
+
+    <!-- ================= PARTE 1 ================= -->
+    <div class="parte">
+      <div class="eyebrow">Parte 1 · passos 1 e 2</div>
+      <h3>Antes de trocar: ver se o bug já disparou</h3>
+      <p class="small">Ela está usando a versão com o problema, então estas duas conferências vêm primeiro. Se tudo estiver certo, levam um minuto.</p>
+    </div>
+
+    <div class="passo" data-passo="1">
+      <button class="passo-n" type="button" aria-pressed="false" aria-label="Marcar passo 1">1</button>
+      <div class="corpo">
+        <h2>Procurar planilha duplicada no Drive dela</h2>
+        <p>No Drive dela, busque <code>Consultório — Receitas e Despesas</code>.</p>
+        <ul>
+          <li><b>Uma só:</b> está tudo bem, siga para o passo 2.</li>
+          <li><b>Duas:</b> o bug já disparou. A certa é a que tem os lançamentos; a outra nasceu vazia. <b>Não apague ainda</b> — primeiro faça o passo 2, depois apague a vazia.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="passo" data-passo="2">
+      <button class="passo-n" type="button" aria-pressed="false" aria-label="Marcar passo 2">2</button>
+      <div class="corpo">
+        <h2>Confirmar para qual planilha o app aponta</h2>
+        <p>No projeto: engrenagem à esquerda (<strong>Configurações do projeto</strong>) → <strong>Propriedades do script</strong> → chave <code>SPREADSHEET_ID</code>.</p>
+        <p>Compare com o ID da planilha que tem o histórico — é o trecho da URL dela entre <code>/d/</code> e <code>/edit</code>.</p>
+        <div class="nota certo">
+          <strong>Se for diferente, corrija aqui.</strong>
+          <span>Troque o valor pelo ID da planilha com os lançamentos e salve. É isso que devolve o app ao histórico dela. Faça <em>antes</em> de publicar a versão nova, para você ver o resultado já no passo 6.</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= PARTE 2 ================= -->
+    <div class="parte">
+      <div class="eyebrow">Parte 2 · passos 3 a 5</div>
+      <h3>A troca</h3>
+      <p class="small">Três passos no projeto existente. Não pede permissão nova e a URL não muda, então o ícone na tela de início dela continua funcionando.</p>
+    </div>
+
+    <div class="passo" data-passo="3">
+      <button class="passo-n" type="button" aria-pressed="false" aria-label="Marcar passo 3">3</button>
+      <div class="corpo">
+        <h2>Colar o <code>Código.gs</code> novo</h2>
+        <p>Abra o <code>Código.gs</code> do projeto dela: <strong>Ctrl+A</strong>, <strong>Delete</strong>, <strong>Ctrl+V</strong>.</p>
+        <div class="arquivos">
+          <div class="arq" data-arq="Code.gs">
+            <div class="arq-nome">Código.gs · financeiro</div>
+            <div class="arq-meta">647 linhas · começa com <b>/**</b></div>
+            <button class="copiar" type="button" disabled>Carregando</button>
+          </div>
+        </div>
+        <p class="small">A versão que ela tem hoje tem <strong>620</strong> linhas. Se o arquivo dela já estiver com 647, a atualização já foi feita e você pode parar aqui.</p>
+      </div>
+    </div>
+
+    <div class="passo" data-passo="4">
+      <button class="passo-n" type="button" aria-pressed="false" aria-label="Marcar passo 4">4</button>
+      <div class="corpo">
+        <h2>Salvar</h2>
+        <p><strong>Ctrl+S</strong>. O ícone de disquete no topo tem de parar de mostrar alteração pendente.</p>
+      </div>
+    </div>
+
+    <div class="passo" data-passo="5">
+      <button class="passo-n" type="button" aria-pressed="false" aria-label="Marcar passo 5">5</button>
+      <div class="corpo">
+        <h2>Publicar como nova versão</h2>
+        <p><strong>Implantar → Gerenciar implantações</strong> → ícone de <strong>lápis</strong> → <em>Versão:</em> <strong>Nova versão</strong> → <strong>Implantar</strong>.</p>
+        <div class="nota">
+          <strong>É "Gerenciar implantações", não "Nova implantação".</strong>
+          <span>"Nova implantação" cria uma segunda URL e deixa a antiga rodando com o código velho — o ícone dela continuaria no app desatualizado.</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= PARTE 3 ================= -->
+    <div class="parte">
+      <div class="eyebrow">Parte 3 · passo 6</div>
+      <h3>Confirmar</h3>
+    </div>
+
+    <div class="passo" data-passo="6">
+      <button class="passo-n" type="button" aria-pressed="false" aria-label="Marcar passo 6">6</button>
+      <div class="corpo">
+        <h2>Abrir o app e olhar as abas</h2>
+        <p>Abra a URL do app da Web (a mesma de sempre) e confira:</p>
+        <ul>
+          <li>os lançamentos dela aparecem no painel do mês, como antes;</li>
+          <li>um lançamento novo de teste salva, aparece na lista, e você consegue excluir.</li>
+        </ul>
+        <p>Depois abra a planilha e olhe os nomes das abas lá embaixo:</p>
+        <ul>
+          <li>devem ser <code>Lançamentos</code>, <code>Categorias</code> e <code>Resumo</code>;</li>
+          <li>se sobrou uma aba vazia chamada <b>Página1</b>, apague à mão — e <b>me avise</b>, porque isso fecha a última dúvida da terceira revisão.</li>
+        </ul>
+        <div class="nota">
+          <strong>O conserto principal não dá para testar de propósito.</strong>
+          <span>Ele só aparece quando o Google falha ao abrir a planilha, e não há como provocar isso. O que esta troca garante é que, quando acontecer, o app avisa em vez de criar uma planilha vazia. Isso está coberto por teste automatizado, não por este passo.</span>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="parte">
+    <div class="eyebrow">Depois disto</div>
+    <h3>O que ainda fica para trás</h3>
+  </div>
+
+  <p>Esta página atualiza <strong>só o financeiro</strong>, que é o que ela está testando agora. O prontuário é um projeto separado e ainda não foi instalado na conta dela.</p>
+  <p class="small">A instalação completa dos dois, com os nove arquivos e a conferência de que a receita atravessa de um app para o outro, continua na página de 21 passos. Esta aqui existe para o caso específico de atualizar o financeiro que já está rodando.</p>
+
+  <footer>Atualização do app de receitas e despesas · código de 29 de novembro de 2026</footer>
+</div>
+
+<script>
+  (function () {
+    'use strict';
+
+    /* O código é publicado ao lado desta página e buscado por fetch, em vez
+       de embutido: 25 KB de código embutido tornariam o HTML ilegível para
+       quem mexer nela depois. */
+    var ARQUIVOS = {
+      'Code.gs': { url: 'src/Code.gs', inicio: '/**' }
+    };
+
+    var CHAVE = 'atualizar-financeiro-v1';
+    var conteudo = {};
+
+    function lerFeitos() {
+      try {
+        var cru = window.localStorage.getItem(CHAVE);
+        return cru ? JSON.parse(cru) : {};
+      } catch (e) { return {}; }
+    }
+    function gravarFeitos(f) {
+      try { window.localStorage.setItem(CHAVE, JSON.stringify(f)); } catch (e) { /* segue */ }
+    }
+
+    var feitos = lerFeitos();
+    var passos = Array.prototype.slice.call(document.querySelectorAll('.passo'));
+
+    function pintar() {
+      var n = 0;
+      passos.forEach(function (passo) {
+        var id = passo.getAttribute('data-passo');
+        var on = !!feitos[id];
+        if (on) n++;
+        passo.classList.toggle('feito', on);
+        passo.querySelector('.passo-n').setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+      document.getElementById('progresso').textContent = n + ' de ' + passos.length;
+      document.getElementById('cheio').style.width =
+        Math.round((n / passos.length) * 100) + '%';
+    }
+
+    passos.forEach(function (passo) {
+      passo.querySelector('.passo-n').addEventListener('click', function () {
+        var id = passo.getAttribute('data-passo');
+        if (feitos[id]) delete feitos[id]; else feitos[id] = 1;
+        gravarFeitos(feitos);
+        pintar();
+      });
+    });
+
+    document.getElementById('zerar').addEventListener('click', function () {
+      feitos = {};
+      gravarFeitos(feitos);
+      pintar();
+    });
+
+    pintar();
+
+    function caixaManual(linha, texto) {
+      var box = linha.querySelector('.manual');
+      if (!box) {
+        box = document.createElement('div');
+        box.className = 'manual';
+        var p = document.createElement('div');
+        p.className = 'arq-meta';
+        p.textContent = 'O navegador não deixou copiar sozinho. O texto está selecionado — aperte Ctrl+C.';
+        var ta = document.createElement('textarea');
+        ta.setAttribute('aria-label', 'Código para copiar à mão');
+        box.appendChild(p);
+        box.appendChild(ta);
+        linha.appendChild(box);
+      }
+      var area = box.querySelector('textarea');
+      area.value = texto;
+      box.classList.add('on');
+      area.focus();
+      area.select();
+    }
+
+    Object.keys(ARQUIVOS).forEach(function (nome) {
+      var info = ARQUIVOS[nome];
+      var linha = document.querySelector('.arq[data-arq="' + nome + '"]');
+      if (!linha) return;
+      var botao = linha.querySelector('.copiar');
+
+      /* Carregado de antemão para o clique poder escrever na área de
+         transferência de forma síncrona: depois de um await, o Safari já não
+         considera o toque como gesto do usuário e recusa a escrita. */
+      fetch(info.url)
+        .then(function (r) {
+          if (!r.ok) throw new Error('HTTP ' + r.status);
+          return r.text();
+        })
+        .then(function (texto) {
+          // Confere que veio o arquivo certo e inteiro, não um pedaço.
+          if (texto.indexOf(info.inicio) !== 0) throw new Error('começo inesperado');
+          conteudo[nome] = texto;
+          botao.disabled = false;
+          botao.textContent = 'Copiar';
+          linha.classList.add('pronto');
+        })
+        .catch(function (e) {
+          botao.textContent = 'Não carregou';
+          botao.disabled = true;
+          var aviso = document.createElement('div');
+          aviso.className = 'arq-meta';
+          aviso.style.color = 'var(--bad)';
+          aviso.textContent = 'Não consegui carregar o código (' + e.message +
+            '). Copie direto do Code.gs na pasta do projeto.';
+          linha.appendChild(aviso);
+        });
+
+      botao.addEventListener('click', function () {
+        var texto = conteudo[nome];
+        if (!texto) return;
+
+        function deuCerto() {
+          botao.textContent = 'Copiado ✓';
+          botao.classList.add('ok');
+          var box = linha.querySelector('.manual');
+          if (box) box.classList.remove('on');
+          window.setTimeout(function () {
+            botao.textContent = 'Copiar';
+            botao.classList.remove('ok');
+          }, 2400);
+        }
+
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(texto).then(deuCerto, function () {
+            caixaManual(linha, texto);
+          });
+        } else {
+          caixaManual(linha, texto);
+        }
+      });
+    });
+  })();
+</script>

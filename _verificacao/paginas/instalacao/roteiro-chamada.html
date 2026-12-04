@@ -1,0 +1,577 @@
+<title>Roteiro da Chamada</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Lustria&display=swap">
+<style>
+  /* Layout: 16 passos em 6 partes, na ordem da chamada. Diferente das páginas
+     de instalação, aqui existe um componente a mais — o bloco "fala", com o
+     que dizer em voz alta. Os momentos que assustam ela vêm com a fala pronta,
+     porque improvisar na hora é como se perde a confiança dela. */
+  :root {
+    --page:     #FBF8F1;
+    --card:     #FDFBF6;
+    --sunken:   #EFECE3;
+    --ink:      #303030;
+    --ink-2:    #5C5A57;
+    --muted:    #857D72;
+    --line:     #E3DED5;
+    --gold:     #9C6A28;
+    --gold-wash:#F6EDDF;
+    --teal:     #00705C;
+    --teal-wash:#E0F0EC;
+    --bad:      #B5342A;
+    --bad-wash: #FAE8E5;
+    --on-gold:  #FFFFFF;
+
+    --f-title: "Lustria", Georgia, "Times New Roman", serif;
+    --f-sans:  "DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --f-mono:  ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --page: #141210; --card: #1E1B17; --sunken: #2A251F;
+      --ink: #F5F1EA; --ink-2: #C8C0B4; --muted: #978F82; --line: #332D26;
+      --gold: #D9A85C; --gold-wash: #2E2519;
+      --teal: #2CC2A4; --teal-wash: #12302A;
+      --bad: #E8705F; --bad-wash: #3A201C;
+      --on-gold: #1A1611;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --page: #141210; --card: #1E1B17; --sunken: #2A251F;
+    --ink: #F5F1EA; --ink-2: #C8C0B4; --muted: #978F82; --line: #332D26;
+    --gold: #D9A85C; --gold-wash: #2E2519;
+    --teal: #2CC2A4; --teal-wash: #12302A;
+    --bad: #E8705F; --bad-wash: #3A201C;
+    --on-gold: #1A1611;
+    color-scheme: dark;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--page);
+    color: var(--ink);
+    font-family: var(--f-sans);
+    font-size: 16px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap {
+    max-width: 720px;
+    margin: 0 auto;
+    padding-block: 36px 72px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+  }
+
+  h1, h2, h3 { font-family: var(--f-title); font-weight: 400; margin: 0; text-wrap: balance; }
+  h1 { font-size: clamp(27px, 6vw, 36px); line-height: 1.14; }
+  h2 { font-size: 17px; line-height: 1.3; }
+  h3 { font-size: 22px; line-height: 1.22; }
+  p { margin: 0; max-width: 62ch; }
+  .eyebrow {
+    font-size: 11px; font-weight: 600; letter-spacing: 0.14em;
+    text-transform: uppercase; color: var(--gold);
+  }
+  .lead { color: var(--ink-2); }
+  .small { font-size: 13.5px; color: var(--muted); max-width: 62ch; }
+  code {
+    font-family: var(--f-mono); font-size: 0.88em;
+    background: var(--sunken); border-radius: 5px; padding: 2px 6px;
+  }
+
+  .top { display: flex; flex-direction: column; gap: 12px; }
+
+  /* ---------- Barra de progresso ---------- */
+  .barra {
+    position: sticky;
+    top: env(safe-area-inset-top, 0px);
+    z-index: 5;
+    display: flex; align-items: center; gap: 12px;
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 12px; padding: 11px 14px;
+  }
+  body::before {
+    content: ""; position: fixed; inset: 0 0 auto;
+    height: env(safe-area-inset-top, 0px); z-index: 10;
+    background: var(--page);
+  }
+  .barra-trilho {
+    flex: 1; height: 7px; border-radius: 999px; background: var(--sunken);
+    overflow: hidden; min-width: 0;
+  }
+  .barra-cheio {
+    height: 100%; width: 0; border-radius: 999px; background: var(--gold);
+    transition: width .25s ease;
+  }
+  @media (prefers-reduced-motion: reduce) { .barra-cheio { transition: none; } }
+  .barra-txt {
+    font-size: 13px; font-variant-numeric: tabular-nums; color: var(--ink-2);
+    white-space: nowrap; font-weight: 500;
+  }
+  .barra button {
+    font: inherit; font-size: 12.5px; background: none; color: var(--muted);
+    border: 1px solid var(--line); border-radius: 8px; padding: 5px 10px;
+    cursor: pointer; white-space: nowrap;
+  }
+  .barra button:hover { color: var(--ink); }
+
+  /* ---------- Cabeçalho de parte ---------- */
+  .parte {
+    display: flex; flex-direction: column; gap: 5px;
+    border-top: 2px solid var(--gold); padding-top: 14px; margin-top: 6px;
+  }
+  .parte-meta {
+    font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums;
+  }
+
+  /* ---------- Passos ---------- */
+  .passos { display: flex; flex-direction: column; gap: 10px; }
+  .passo {
+    display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 14px;
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 12px; padding: 15px 16px; align-items: start;
+  }
+  .passo.feito { background: var(--page); }
+  .passo.feito .passo-n { background: var(--teal); border-color: var(--teal); color: var(--on-gold); }
+  .passo.feito > .corpo > h2 { color: var(--muted); text-decoration: line-through; }
+
+  .passo-n {
+    width: 28px; height: 28px; border-radius: 50%; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 700; font-family: var(--f-sans);
+    background: var(--gold); color: var(--on-gold); border: 1px solid var(--gold);
+    cursor: pointer; padding: 0; font-variant-numeric: tabular-nums;
+    margin-top: 1px;
+  }
+  .passo-n:focus-visible, .barra button:focus-visible {
+    outline: 2px solid var(--gold); outline-offset: 2px;
+  }
+  .corpo { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+  .corpo p { font-size: 14.5px; color: var(--ink-2); }
+  .corpo ul, .corpo ol {
+    margin: 0; padding-left: 20px; font-size: 13.5px; color: var(--muted);
+    display: flex; flex-direction: column; gap: 4px;
+  }
+  .corpo ul b, .corpo ol b { color: var(--ink-2); }
+
+  /* ---------- Quem faz o quê ---------- */
+  .quem {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 11px; font-weight: 600; letter-spacing: 0.06em;
+    text-transform: uppercase; padding: 3px 9px; border-radius: 999px;
+    align-self: flex-start;
+  }
+  .quem.ele { background: var(--sunken); color: var(--ink-2); }
+  .quem.ela { background: var(--gold-wash); color: var(--gold); }
+  .quem.so  { background: var(--bad-wash); color: var(--bad); }
+
+  /* ---------- O que dizer em voz alta ---------- */
+  .fala {
+    display: flex; flex-direction: column; gap: 6px;
+    background: var(--teal-wash); border-left: 3px solid var(--teal);
+    border-radius: 0 10px 10px 0; padding: 13px 15px;
+  }
+  .fala-lab {
+    font-size: 10.5px; font-weight: 700; letter-spacing: 0.1em;
+    text-transform: uppercase; color: var(--teal);
+  }
+  .fala p { font-size: 14.5px; color: var(--ink); max-width: none; }
+  .fala p + p { margin-top: 6px; }
+
+  /* ---------- Avisos ---------- */
+  .nota {
+    display: flex; flex-direction: column; gap: 3px;
+    padding: 12px 14px; border-radius: 10px; font-size: 14.5px;
+    border-left: 3px solid var(--gold); background: var(--gold-wash); color: var(--ink-2);
+  }
+  .nota strong { color: var(--ink); font-weight: 600; }
+  .nota.cuidado { border-left-color: var(--bad); background: var(--bad-wash); color: var(--bad); }
+  .nota.cuidado strong { color: var(--bad); }
+
+  /* ---------- Tabela ---------- */
+  .tabela-wrap { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; min-width: 400px; }
+  th, td { text-align: left; padding: 9px 12px 9px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-size: 10.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+  td:first-child { font-weight: 600; white-space: nowrap; }
+
+  footer {
+    font-size: 13px; color: var(--muted);
+    border-top: 1px solid var(--line); padding-top: 16px;
+  }
+</style>
+
+<div class="wrap">
+
+  <div class="top">
+    <div class="eyebrow">Instalação na conta dela · por vídeo chamada</div>
+    <h1>Roteiro da Chamada</h1>
+    <p class="lead">A ordem da chamada, quem digita o quê, e o que falar nos dois momentos em que ela pode se assustar. Uma hora, com folga.</p>
+  </div>
+
+  <div class="barra">
+    <div class="barra-trilho"><div class="barra-cheio" id="cheio"></div></div>
+    <span class="barra-txt" id="progresso">0 de 16</span>
+    <button type="button" id="zerar">Zerar</button>
+  </div>
+
+  <div class="nota cuidado">
+    <strong>Não são 21 passos. O financeiro dela já existe.</strong>
+    <span>A página de instalação começa criando o financeiro do zero — isso <em>não</em> se aplica aqui. Na conta dela o financeiro se <strong>atualiza</strong>, e só o prontuário é instalado novo. Criar projeto novo de financeiro faria uma segunda planilha e o histórico dela ficaria de fora.</span>
+  </div>
+
+  <div class="tabela-wrap">
+    <table>
+      <thead><tr><th>Fase</th><th>O quê</th><th>Tempo</th></tr></thead>
+      <tbody>
+        <tr><td>Antes</td><td>você sozinho, dias antes</td><td>~40 min</td></tr>
+        <tr><td>Abertura</td><td>combinar e avisar das permissões</td><td>5 min</td></tr>
+        <tr><td>Financeiro</td><td>atualizar o que já existe</td><td>5 min</td></tr>
+        <tr><td>Prontuário</td><td>instalar do zero</td><td>25 min</td></tr>
+        <tr><td>Provar</td><td>receita atravessando, foto no iPad</td><td>10 min</td></tr>
+        <tr><td>Ensinar</td><td>o tour com ela</td><td>10 min</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="passos" id="passos">
+
+    <!-- ============ PARTE 1 ============ -->
+    <div class="parte">
+      <div class="eyebrow">Parte 1 · passos 1 a 3</div>
+      <h3>Antes da chamada, sozinho</h3>
+      <div class="parte-meta">Dias antes, não na véspera.</div>
+    </div>
+
+    <div class="passo" data-passo="1">
+      <button class="passo-n" type="button" aria-pressed="false" aria-label="Marcar passo 1">1</button>
+      <div class="corpo">
+        <span class="quem so">não pule</span>
+        <h2>Instalar e testar inteiro na sua conta</h2>
+        <p>O roteiro é o <code>PRIMEIRO TESTE.md</code>. Nada deste projeto nunca rodou no Apps Script: toda a verificação até aqui foi estática.</p>
+        <p>Se você instalar ao vivo sem ter feito isso, o primeiro erro de execução acontece na frente dela, e você descobre junto com ela.</p>
+      </div>
+    </div>
+
+    <div class="passo" data-passo="2">
+      <button class="passo-n" type="button" aria-pressed="false" aria-label="Marcar passo 2">2</button>
+      <div class="corpo">
+        <span class="quem ele">você</span>
+        <h2>Deixar tudo aberto antes de ligar</h2>
+        <ul>
+          <li>a <b>página de instalação</b> dos dois apps, com os botões de copiar carregados;</li>
+          <li>a <b>página de atualizar o financeiro</b>;</li>
+          <li>este roteiro;</li>
+          <li>o <b>manual dela</b>, para mandar o link no fim.</li>
+        </ul>
+        <p class="small">Carregue as páginas antes: os botões buscam o código por rede e ficam "Carregando" por um instante.</p>
+      </div>
+    </div>
+
+    <div class="passo" data-passo="3">
+      <button class="passo-n" type="button" aria-pressed="false" aria-label="Marcar passo 3">3</button>
+      <div class="corpo">
+        <span class="quem ele">você</span>
+        <h2>Pedir uma hora, e o iPad do lado</h2>
+        <p>Peça <strong>uma hora sem paciente</strong>, no computador, com o <strong>iPad e o celular ao lado</strong>. A foto e a caneta só se testam no iPad, e o WhatsApp só abre de verdade no celular.</p>
+      </div>
+    </div>
+
+    <!-- ============ PARTE 2 ============ -->
+    <div class="parte">
+      <div class="eyebrow">Parte 2 · passos 4 e 5</div>
+      <h3>Abertura</h3>
+      <div class="parte-meta">Os 5 minutos que definem o resto.</div>
+    </div>
+
+    <div class="passo" data-passo="4">
+      <button class="passo-n" type="button" aria-pressed="false" aria-label="Marcar passo 4">4</button>
+      <div class="corpo">
+        <span class="quem ela">falar com ela</span>
+        <h2>Avisar das permissões ANTES de ela ver</h2>
+        <p>Este é o momento mais delicado da chamada. Ela vai ver uma tela amarela dizendo que o Google <strong>não verificou</strong> o app, e depois uma lista de permissões que inclui coisas que soam graves. Dizer isso <em>depois</em> que ela já se assustou não funciona.</p>
+        <div class="fala">
+          <div class="fala-lab">o que dizer</div>
+          <p>"Daqui a pouco vai aparecer uma tela amarela dizendo que o Google não verificou este app. Isso é normal e não é vírus. O Google mostra esse aviso para qualquer programa feito sob medida que não está na loja dele — e este foi feito só para você, não está em loja nenhuma."</p>
+          <p>"Você vai clicar em <b>Avançado</b> e depois em <b>Acessar (não seguro)</b>. Esse 'não seguro' é palavra do Google, não minha: quer dizer 'não auditado pelo Google', não 'perigoso'. Quem está autorizando é você, na sua conta, para um programa que só você consegue abrir."</p>
+        </div>
+        <div class="nota">
+          <strong>E a lista de permissões vai pedir duas coisas estranhas.</strong>
+          <span>"Conectar-se a um serviço externo" e "executar quando você não estiver presente". São do código do lembrete automático, que está <strong>pronto e desligado</strong> — o Google pede a permissão porque o código existe, não porque algo vai rodar. Diga isso antes: <em>"vai pedir permissão para mandar mensagem e para rodar sozinho. Essa parte está desligada e a gente nem vai usar hoje. O código está lá para quando você decidir se quer o lembrete."</em></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="passo" data-passo="5">
+      <button class="passo-n" type="button" aria-pressed="false" aria-label="Marcar passo 5">5</button>
+      <div class="corpo">
+        <span class="quem ele">combinar</span>
+        <h2>Combinar quem digita o quê</h2>
+        <p>Ela compartilha a tela. A divisão que funciona:</p>
+        <ul>
+          <li><b>Colar os 5 arquivos:</b> você, por controle remoto. É mecânico, longo, e ela erraria o arquivo.</li>
+          <li><b>Autorizar as permissões:</b> <b>ela</b>, sempre. É a conta dela consentindo, e ver você clicando nisso é o que estraga a confiança.</li>
+          <li><b>Tudo depois disso:</b> ela, com você guiando. É o começo do treino.</li>
+        </ul>
+        <div class="nota">
+          <strong>Sem controle remoto?</strong>
+          <span>Compartilhe a <b>página de instalação</b> com ela pelo menu Compartilhar do artifact. Aí ela abre na máquina dela e usa os botões de copiar sozinha, enquanto você dita qual arquivo é qual.</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ PARTE 3 ============ -->
+    <div class="parte">
+      <div class="eyebrow">Parte 3 · passo 6</div>
+      <h3>O financeiro: atualizar, não instalar</h3>
+      <div class="parte-meta">É o app que ela já usa, com o histórico dela.</div>
+    </div>
+
+    <div class="passo" data-passo="6">
+      <button class="passo-n" type="button" aria-pressed="false" aria-label="Marcar passo 6">6</button>
+      <div class="corpo">
+        <span class="quem ele">você, por controle remoto</span>
+        <h2>Trocar o <code>Código.gs</code> e publicar nova versão</h2>
+        <p>Siga a <strong>página de atualizar o financeiro</strong>, que já tem as duas conferências antes: planilha duplicada no Drive e o <code>SPREADSHEET_ID</code> apontando para a certa.</p>
+        <p>Depois: colar o código novo → <strong>Ctrl+S</strong> → <strong>Gerenciar implantações → lápis → Nova versão → Implantar</strong>.</p>
+        <div class="nota cuidado">
+          <strong>Nunca "Nova implantação" e nunca projeto novo.</strong>
+          <span>Projeto novo cria uma segunda planilha e o histórico dela fica de fora. "Nova implantação" cria uma URL nova e deixa o ícone dela no código velho.</span>
+        </div>
+        <p class="small">Nada aqui pede permissão nova, então este passo passa sem susto. É de propósito que ele vem antes do prontuário: ela vê algo dar certo primeiro.</p>
+      </div>
+    </div>
+
+    <!-- ============ PARTE 4 ============ -->
+    <div class="parte">
+      <div class="eyebrow">Parte 4 · passos 7 a 11</div>
+      <h3>O prontuário, do zero</h3>
+      <div class="parte-meta">Passos 10 a 18 da página de instalação.</div>
+    </div>
+
+    <div class="passo" data-passo="7">
+      <button class="passo-n" type="button" aria-pressed="false" aria-label="Marcar passo 7">7</button>
+      <div class="corpo">
+        <span class="quem ele">você</span>
+        <h2>Criar o projeto e renomear</h2>
+        <p><strong>script.google.com → Novo projeto</strong>, e renomeie para <code>Prontuário — Duo Vitta</code>. O travessão é <code>—</code>, não hífen.</p>
+        <p class="small">Projeto <strong>separado</strong> do financeiro. Não acrescente arquivos no projeto do financeiro.</p>
+      </div>
+    </div>
+
+    <div class="passo" data-passo="8">
+      <button class="passo-n" type="button" aria-pressed="false" aria-label="Marcar passo 8">8</button>
+      <div class="corpo">
+        <span class="quem ele">você, por controle remoto</span>
+        <h2>Colar os 5 arquivos</h2>
+        <p><code>Código.gs</code> no que já vem aberto; os outros quatro em <strong>+ → HTML</strong>, com os nomes exatos: <code>Index</code>, <code>Stylesheet</code>, <code>JavaScript</code>, <code>Logo</code>.</p>
+        <p>Confira a primeira linha de cada um depois de colar. <code>Stylesheet</code> e <code>Logo</code> começam os dois com <code>&lt;style&gt;</code> — é o par que mais se troca. O <code>Logo</code> tem 23 linhas.</p>
+        <p class="small">É a parte mais chata e a mais longa. Converse enquanto cola: é aqui que ela se desinteressa.</p>
+      </div>
+    </div>
+
+    <div class="passo" data-passo="9">
+      <button class="passo-n" type="button" aria-pressed="false" aria-label="Marcar passo 9">9</button>
+      <div class="corpo">
+        <span class="quem ele">você</span>
+        <h2>Salvar e acertar o fuso — nesta ordem</h2>
+        <p><strong>Ctrl+S</strong>, e depois <strong>Configurações do projeto → Fuso horário → (GMT-03:00) São Paulo</strong>.</p>
+        <div class="nota cuidado">
+          <strong>O fuso vem antes do <code>setup</code>, não depois.</strong>
+          <span>A planilha nasce no fuso do projeto e é ela que guarda a data de cada atendimento. Acertando depois, ela já nasceu errada — e a receita pode cair no mês errado no dia 1º.</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="passo" data-passo="10">
+      <button class="passo-n" type="button" aria-pressed="false" aria-label="Marcar passo 10">10</button>
+      <div class="corpo">
+        <span class="quem ela">ela clica</span>
+        <h2>Ela roda o <code>setup</code> e autoriza</h2>
+        <p>Devolva o controle. Ela escolhe <code>setup</code> no seletor de função e clica <strong>Executar</strong>. Aí vem a tela que você já avisou no passo 4.</p>
+        <p>O caminho: <strong>Revisar permissões → a conta dela → Avançado → Acessar Prontuário (não seguro) → Permitir</strong>.</p>
+        <div class="nota">
+          <strong>Deixe ela ler, sem apressar.</strong>
+          <span>Se ela travar, não assuma o controle para clicar por ela. Releia o aviso junto e espere. Ela aceitando é o que torna o app dela.</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="passo" data-passo="11">
+      <button class="passo-n" type="button" aria-pressed="false" aria-label="Marcar passo 11">11</button>
+      <div class="corpo">
+        <span class="quem ele">você lê o log</span>
+        <h2>As três linhas, e publicar</h2>
+        <p>No registro de execução têm de aparecer <strong>três</strong> linhas:</p>
+        <ul>
+          <li>o link da planilha <code>Prontuário — Duo Vitta</code>;</li>
+          <li><b>Financeiro encontrado e ligado: ...</b> — é a prova de que os dois apps se acharam;</li>
+          <li><b>Fusos ok: America/Sao_Paulo.</b></li>
+        </ul>
+        <p>Abra o link do financeiro e confirme que é a planilha <strong>com o histórico dela</strong>, não uma vazia. Se não achou, rode <code>ligarFinanceiro('ID')</code>.</p>
+        <p>Depois: <strong>Implantar → Nova implantação → App da Web</strong>, executar como <strong>Eu</strong>, acesso <strong>Somente eu</strong>. E <strong>Adicionar à Tela de Início</strong> no iPad e no celular, pelo Safari.</p>
+        <div class="nota cuidado">
+          <strong>Qualquer ATENÇÃO no log: resolva antes de seguir.</strong>
+          <span>Fuso errado é o que faz data de atendimento cair no dia errado, e é silencioso depois.</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ PARTE 5 ============ -->
+    <div class="parte">
+      <div class="eyebrow">Parte 5 · passos 12 a 14</div>
+      <h3>Provar que funciona</h3>
+      <div class="parte-meta">Instalado não é o mesmo que funcionando.</div>
+    </div>
+
+    <div class="passo" data-passo="12">
+      <button class="passo-n" type="button" aria-pressed="false" aria-label="Marcar passo 12">12</button>
+      <div class="corpo">
+        <span class="quem ela">ela faz, você guia</span>
+        <h2>Um atendimento de teste, com a receita atravessando</h2>
+        <p>Paciente <code>Teste</code>, origem <strong>Consultório próprio</strong>, telefone com DDD. Um dente, <strong>Restauração</strong>, valor <strong>350</strong>, salvar.</p>
+        <p>Antes de salvar, peça para <strong>ela ler em voz alta</strong> o aviso embaixo do valor. Tem de dizer que entra como receita no financeiro.</p>
+        <p>Depois, abra o <strong>app financeiro</strong> e mostre o lançamento lá, com a categoria e o procedimento certos.</p>
+        <div class="fala">
+          <div class="fala-lab">o que dizer</div>
+          <p>"Você não digitou nada no financeiro. Esse lançamento veio do atendimento. É isso que você não vai precisar mais fazer duas vezes."</p>
+        </div>
+        <p class="small">É o momento que justifica o projeto inteiro. Não corra por ele.</p>
+      </div>
+    </div>
+
+    <div class="passo" data-passo="13">
+      <button class="passo-n" type="button" aria-pressed="false" aria-label="Marcar passo 13">13</button>
+      <div class="corpo">
+        <span class="quem so">o maior risco em aberto</span>
+        <h2>A foto, no iPad dela</h2>
+        <p>No <strong>iPad dela</strong>, na ficha do paciente de teste: escolha <strong>Antes</strong>, suba uma foto qualquer, espere o "Enviando...".</p>
+        <ul>
+          <li>a miniatura aparece na grade?</li>
+          <li>feche e reabra a ficha — <b>continua aparecendo?</b></li>
+          <li>tocando nela, abre em tamanho original?</li>
+        </ul>
+        <p>Este é o único risco técnico do projeto que não deu para verificar daqui: o Safari dentro do iframe do Apps Script. A miniatura é gerada no aparelho justamente por isso, mas só o iPad dela responde.</p>
+        <div class="nota cuidado">
+          <strong>Se a miniatura não aparecer, pare e me chame.</strong>
+          <span>Não improvise conserto na chamada. Anote o modelo do iPad, a versão do iOS e se aparece quadrado vazio ou nada. Tem conserto, mas não ao vivo.</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="passo" data-passo="14">
+      <button class="passo-n" type="button" aria-pressed="false" aria-label="Marcar passo 14">14</button>
+      <div class="corpo">
+        <span class="quem ela">ela faz</span>
+        <h2>Apagar o teste, e fazer um real</h2>
+        <p>Apague o atendimento de teste — mostre que a receita sai do financeiro junto, e que o app avisa antes. Depois apague o paciente de teste pela planilha.</p>
+        <p>Então peça para ela cadastrar <strong>uma paciente de verdade</strong> e marcar um horário real. Com você olhando, mas ela digitando.</p>
+      </div>
+    </div>
+
+    <!-- ============ PARTE 6 ============ -->
+    <div class="parte">
+      <div class="eyebrow">Parte 6 · passos 15 e 16</div>
+      <h3>Fechar</h3>
+    </div>
+
+    <div class="passo" data-passo="15">
+      <button class="passo-n" type="button" aria-pressed="false" aria-label="Marcar passo 15">15</button>
+      <div class="corpo">
+        <span class="quem ela">falar com ela</span>
+        <h2>O tour de 5 minutos, e o manual</h2>
+        <p>Mostre só o que ela usa amanhã: as duas abas (<strong>Hoje</strong> e <strong>Pacientes</strong>), o botão <strong>atender</strong>, e onde mudar os preços (aba <code>Preços</code> da planilha).</p>
+        <p>Mande o link do <strong>manual</strong> e diga que não precisa ler — é para consultar quando esquecer de algo.</p>
+        <div class="nota">
+          <strong>Não demonstre o lembrete do WhatsApp.</strong>
+          <span>Ele está desligado nesta instalação, de propósito, até ela responder por qual número as mensagens sairiam. Mostrar agora cria expectativa de uma função que não está lá. Se ela perguntar: <em>"existe, está pronto, e a gente liga quando você decidir o número — é uma das perguntas da proposta."</em></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="passo" data-passo="16">
+      <button class="passo-n" type="button" aria-pressed="false" aria-label="Marcar passo 16">16</button>
+      <div class="corpo">
+        <span class="quem ele">depois de desligar</span>
+        <h2>Anotar enquanto está fresco</h2>
+        <ul>
+          <li>o que travou, e o <b>texto exato</b> de qualquer erro (aba <b>Execuções</b> do Apps Script);</li>
+          <li>a foto no iPad funcionou? é a resposta mais importante;</li>
+          <li>o que ela perguntou — é o que falta no manual;</li>
+          <li>o que ela achou feio ou confuso. Ela rejeitou outros programas por isso.</li>
+        </ul>
+        <p class="small">Guarde também a sua instalação de teste. É onde se testa mudança futura sem chegar perto dos dados dela.</p>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="parte">
+    <div class="eyebrow">A regra da chamada</div>
+    <h3>Se algo quebrar, não conserte ao vivo</h3>
+  </div>
+
+  <p>Depurar vinte minutos em silêncio na frente dela custa mais confiança do que o defeito em si. Anote, siga para o próximo passo se der, e feche com <strong>"isso eu resolvo hoje e te mando"</strong>.</p>
+  <p>O que <strong>não</strong> dá para seguir sem: o fuso errado no passo 9 e o financeiro não encontrado no passo 11. Esses dois param a chamada.</p>
+
+  <footer>Instalação na conta da Beatriz · dezembro de 2026</footer>
+</div>
+
+<script>
+  (function () {
+    'use strict';
+
+    var CHAVE = 'roteiro-chamada-v1';
+
+    function lerFeitos() {
+      try {
+        var cru = window.localStorage.getItem(CHAVE);
+        return cru ? JSON.parse(cru) : {};
+      } catch (e) { return {}; }
+    }
+    function gravarFeitos(f) {
+      try { window.localStorage.setItem(CHAVE, JSON.stringify(f)); } catch (e) { /* segue */ }
+    }
+
+    var feitos = lerFeitos();
+    var passos = Array.prototype.slice.call(document.querySelectorAll('.passo'));
+
+    function pintar() {
+      var n = 0;
+      passos.forEach(function (passo) {
+        var id = passo.getAttribute('data-passo');
+        var on = !!feitos[id];
+        if (on) n++;
+        passo.classList.toggle('feito', on);
+        passo.querySelector('.passo-n').setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+      document.getElementById('progresso').textContent = n + ' de ' + passos.length;
+      document.getElementById('cheio').style.width =
+        Math.round((n / passos.length) * 100) + '%';
+    }
+
+    passos.forEach(function (passo) {
+      passo.querySelector('.passo-n').addEventListener('click', function () {
+        var id = passo.getAttribute('data-passo');
+        if (feitos[id]) delete feitos[id]; else feitos[id] = 1;
+        gravarFeitos(feitos);
+        pintar();
+      });
+    });
+
+    document.getElementById('zerar').addEventListener('click', function () {
+      feitos = {};
+      gravarFeitos(feitos);
+      pintar();
+    });
+
+    pintar();
+  })();
+</script>

@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <base target="_top">
+  <meta charset="utf-8">
+  <meta name="theme-color" content="#FBF8F1" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#141210" media="(prefers-color-scheme: dark)">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Lustria&display=swap" rel="stylesheet">
+  <?!= include('Stylesheet'); ?>
+  <?!= include('Logo'); ?>
+</head>
+<body>
+  <header class="app-header">
+    <h1>
+      <span class="brand-logo" role="img" aria-label="Duo Vitta Odontologia"></span>
+      <span class="sub">Prontuário</span>
+    </h1>
+    <a id="sheet-link" class="sheet-link" href="#" target="_blank" rel="noopener" hidden>planilha</a>
+  </header>
+
+  <main>
+
+    <!-- ======================= Hoje / Agenda ======================= -->
+    <section id="view-hoje" class="view active">
+
+      <!-- Lembretes preparados. Fica acima da navegação de dia porque não
+           pertence ao dia que ela está olhando: é a tarefa do começo do dia,
+           e some sozinho quando não há ninguém para avisar. -->
+      <div id="lembretes" class="card lembretes" hidden>
+        <h2 class="section-title">Lembretes para enviar</h2>
+        <p class="hint" id="lembretes-hint"></p>
+        <div id="lembretes-list" class="row-list"></div>
+      </div>
+
+      <div class="day-nav">
+        <button type="button" id="day-prev" class="ghost-btn" aria-label="Dia anterior">‹</button>
+        <div class="day-center">
+          <div id="day-label" class="day-label">—</div>
+          <input id="day-input" type="date" aria-label="Escolher dia">
+        </div>
+        <button type="button" id="day-next" class="ghost-btn" aria-label="Dia seguinte">›</button>
+      </div>
+
+      <button type="button" id="btn-hoje-volta" class="more-btn" hidden>Voltar para hoje</button>
+
+      <div id="agenda-list" class="card"></div>
+
+      <button type="button" id="btn-novo-horario" class="primary">Marcar horário</button>
+
+      <div id="form-horario" class="card" hidden>
+        <h2 class="section-title">Novo horário</h2>
+
+        <div class="field">
+          <label for="h-paciente">Paciente</label>
+          <input id="h-paciente" type="text" autocomplete="off"
+                 placeholder="Digite o nome">
+          <div id="h-sugestoes" class="sugestoes"></div>
+          <div id="h-paciente-hint" class="field-hint"></div>
+        </div>
+
+        <!-- Paciente novo: aparece quando ela toca em "Cadastrar <nome>".
+             Pede só o indispensável para marcar e lembrar; o resto da ficha
+             ela completa quando o paciente chegar. -->
+        <div id="h-novo" class="novo-bloco" hidden>
+          <div class="field">
+            <label for="h-novo-tel">Telefone <span class="opt">(para o lembrete)</span></label>
+            <input id="h-novo-tel" type="tel" inputmode="tel" autocomplete="off"
+                   placeholder="(11) 99999-8888">
+          </div>
+          <div class="field">
+            <label>Origem <span class="opt">(define se a receita entra no financeiro)</span></label>
+            <div id="h-novo-origem-pills" class="pill-group"></div>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="h-hora">Horário</label>
+          <div class="date-row">
+            <input id="h-data" type="date">
+            <input id="h-hora" type="time" step="900">
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Procedimento <span class="opt">(opcional)</span></label>
+          <div id="h-proc-pills" class="pill-group"></div>
+        </div>
+
+        <div class="btn-row">
+          <button type="button" id="btn-salvar-horario" class="primary">Salvar horário</button>
+          <button type="button" id="btn-cancelar-horario" class="ghost-btn">Cancelar</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================= Pacientes ======================= -->
+    <section id="view-pacientes" class="view">
+      <div class="field">
+        <input id="busca" type="search" autocomplete="off"
+               placeholder="Buscar paciente" aria-label="Buscar paciente">
+      </div>
+
+      <div id="pacientes-list" class="card"></div>
+
+      <button type="button" id="btn-novo-paciente" class="primary">Novo paciente</button>
+    </section>
+
+    <!-- ======================= Ficha do paciente ======================= -->
+    <section id="view-ficha" class="view">
+      <button type="button" class="back-btn" data-back="view-pacientes">‹ Pacientes</button>
+
+      <div class="card ficha-head">
+        <h2 id="ficha-nome" class="ficha-nome">—</h2>
+        <div id="ficha-meta" class="ficha-meta"></div>
+        <div id="ficha-alergias" class="alert-alergia" hidden></div>
+        <div id="ficha-obs" class="ficha-obs" hidden></div>
+        <button type="button" id="btn-editar-paciente" class="link-btn">editar dados</button>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi">
+          <div class="label">Atendimentos</div>
+          <div class="value" id="ficha-qtd">—</div>
+        </div>
+        <div class="kpi">
+          <div class="label">Total</div>
+          <div class="value" id="ficha-total">—</div>
+        </div>
+      </div>
+
+      <button type="button" id="btn-novo-atendimento" class="primary">Novo atendimento</button>
+
+      <div class="card">
+        <h2 class="section-title">Boca</h2>
+        <p class="hint">Dente com ponto dourado já foi tratado. Toque para ver o quê.</p>
+        <div id="ficha-odonto" class="odonto-wrap"></div>
+        <div id="ficha-dente-info" class="dente-info" hidden></div>
+      </div>
+
+      <div class="card">
+        <h2 class="section-title">Histórico</h2>
+        <div id="ficha-historico"></div>
+      </div>
+
+      <div class="card">
+        <h2 class="section-title">Fotos</h2>
+        <p class="hint">Antes e depois. A imagem é reduzida no aparelho antes de subir.</p>
+        <div id="ficha-fotos" class="foto-grid"></div>
+        <div class="pill-group" id="foto-momento">
+          <button type="button" class="pill active" data-momento="Antes">Antes</button>
+          <button type="button" class="pill" data-momento="Depois">Depois</button>
+          <button type="button" class="pill" data-momento="Registro">Registro</button>
+        </div>
+        <label for="foto-input" class="file-btn" id="foto-label">Escolher foto</label>
+        <input id="foto-input" type="file" accept="image/*" hidden>
+      </div>
+
+      <div class="card">
+        <h2 class="section-title">Exportar</h2>
+        <p class="hint">Prontuário completo em PDF, salvo no Drive.</p>
+        <button type="button" id="btn-export-pdf" class="export-btn">
+          <strong>PDF</strong><span>histórico completo do paciente</span>
+        </button>
+        <div id="export-result" class="export-result" hidden></div>
+      </div>
+    </section>
+
+    <!-- ======================= Novo atendimento ======================= -->
+    <section id="view-atendimento" class="view">
+      <button type="button" class="back-btn" data-back="view-ficha">‹ Voltar</button>
+
+      <div class="atend-head">
+        <div id="atend-paciente" class="atend-paciente">—</div>
+        <div id="atend-origem" class="atend-origem"></div>
+      </div>
+
+      <div class="card">
+        <h2 class="section-title">Dentes</h2>
+        <p class="hint">Toque nos dentes com a caneta. Dá para marcar vários.</p>
+
+        <div class="segmented" role="tablist" aria-label="Dentição">
+          <button type="button" id="seg-adulto" class="seg active" aria-pressed="true">Adulto</button>
+          <button type="button" id="seg-crianca" class="seg" aria-pressed="false">Criança</button>
+        </div>
+
+        <div id="atend-odonto" class="odonto-wrap"></div>
+        <div id="atend-dentes-sel" class="dentes-sel">Nenhum dente marcado</div>
+        <button type="button" id="btn-limpar-dentes" class="link-btn">limpar seleção</button>
+      </div>
+
+      <div class="card">
+        <div class="field">
+          <label>Procedimento</label>
+          <div id="atend-proc-pills" class="pill-group"></div>
+        </div>
+
+        <div class="field">
+          <label for="atend-valor">Valor</label>
+          <div class="money-input">
+            <span class="money-prefix">R$</span>
+            <input id="atend-valor" type="text" inputmode="decimal" autocomplete="off"
+                   placeholder="0,00" enterkeyhint="done">
+          </div>
+          <div class="field-hint" id="atend-valor-hint"></div>
+          <div class="field-hint" id="atend-lanca-hint"></div>
+        </div>
+
+        <div class="field">
+          <label for="atend-data">Data</label>
+          <div class="date-row">
+            <input id="atend-data" type="date">
+            <button type="button" id="btn-atend-hoje" class="ghost-btn">Hoje</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Forma de recebimento</label>
+          <div id="atend-forma-pills" class="pill-group"></div>
+        </div>
+
+        <div class="field">
+          <label for="atend-obs">Observações <span class="opt">(opcional)</span></label>
+          <textarea id="atend-obs" rows="3"
+                    placeholder="O que foi feito, o que ficou pendente, como o paciente reagiu..."></textarea>
+        </div>
+      </div>
+
+      <details class="card draw-card">
+        <summary>Rabiscar à mão <span class="opt">(opcional)</span></summary>
+        <p class="hint">Desenhe com a caneta. Vai salvo junto como imagem.</p>
+        <div class="draw-wrap">
+          <canvas id="draw-canvas" class="draw-canvas"></canvas>
+        </div>
+        <div class="btn-row">
+          <button type="button" id="btn-draw-undo" class="ghost-btn">Desfazer traço</button>
+          <button type="button" id="btn-draw-clear" class="ghost-btn">Apagar tudo</button>
+        </div>
+      </details>
+
+      <div id="atend-fin-aviso" class="export-result" hidden></div>
+
+      <button type="button" id="btn-salvar-atendimento" class="primary">Salvar atendimento</button>
+      <div id="atend-last" class="last-saved" hidden></div>
+    </section>
+
+    <!-- ======================= Paciente: novo / editar ======================= -->
+    <section id="view-paciente-form" class="view">
+      <button type="button" class="back-btn" data-back="view-pacientes">‹ Voltar</button>
+
+      <div class="card">
+        <h2 id="pf-titulo" class="section-title">Novo paciente</h2>
+
+        <div class="field">
+          <label for="pf-nome">Nome</label>
+          <input id="pf-nome" type="text" autocomplete="off" placeholder="Nome completo">
+        </div>
+
+        <div class="field">
+          <label for="pf-telefone">Telefone <span class="opt">(para a confirmação)</span></label>
+          <input id="pf-telefone" type="tel" inputmode="tel" autocomplete="off"
+                 placeholder="(11) 99999-8888">
+        </div>
+
+        <div class="field">
+          <label for="pf-nascimento">Nascimento <span class="opt">(opcional)</span></label>
+          <input id="pf-nascimento" type="date">
+        </div>
+
+        <div class="field">
+          <label>Origem <span class="opt">(define onde a receita entra)</span></label>
+          <div id="pf-origem-pills" class="pill-group"></div>
+        </div>
+
+        <div class="field">
+          <label for="pf-alergias">Alergias / atenção <span class="opt">(opcional)</span></label>
+          <input id="pf-alergias" type="text" autocomplete="off"
+                 placeholder="Alergia a látex, hipertensão, anticoagulante...">
+        </div>
+
+        <div class="field">
+          <label for="pf-obs">Observações <span class="opt">(opcional)</span></label>
+          <textarea id="pf-obs" rows="3" placeholder="Histórico, encaminhamento, convênio..."></textarea>
+        </div>
+
+        <button type="button" id="btn-salvar-paciente" class="primary">Salvar paciente</button>
+      </div>
+    </section>
+
+  </main>
+
+  <nav class="tabbar">
+    <button id="tab-hoje" class="active" data-view="view-hoje">Hoje</button>
+    <button id="tab-pacientes" data-view="view-pacientes">Pacientes</button>
+  </nav>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <?!= include('JavaScript'); ?>
+</body>
+</html>

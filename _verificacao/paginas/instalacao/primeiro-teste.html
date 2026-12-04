@@ -1,0 +1,572 @@
+<title>Primeiro Teste</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Lustria&display=swap">
+<style>
+  /* Layout: lista de verificação. Cada item tem três estados — não testado,
+     passou, falhou — porque o que importa no fim é a lista de falhas, não a
+     de acertos. O filtro "só falhas" existe para virar o relatório de volta. */
+  :root {
+    --page:     #FBF8F1;
+    --card:     #FDFBF6;
+    --sunken:   #EFECE3;
+    --ink:      #303030;
+    --ink-2:    #5C5A57;
+    --muted:    #857D72;
+    --line:     #E3DED5;
+    --gold:     #9C6A28;
+    --gold-wash:#F6EDDF;
+    --teal:     #00705C;
+    --teal-wash:#E0F0EC;
+    --bad:      #B5342A;
+    --bad-wash: #FAE8E5;
+    --on-gold:  #FFFFFF;
+
+    --f-title: "Lustria", Georgia, "Times New Roman", serif;
+    --f-sans:  "DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --f-mono:  ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --page: #141210; --card: #1E1B17; --sunken: #2A251F;
+      --ink: #F5F1EA; --ink-2: #C8C0B4; --muted: #978F82; --line: #332D26;
+      --gold: #D9A85C; --gold-wash: #2E2519;
+      --teal: #2CC2A4; --teal-wash: #12302A;
+      --bad: #E8705F; --bad-wash: #3A201C;
+      --on-gold: #1A1611;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --page: #141210; --card: #1E1B17; --sunken: #2A251F;
+    --ink: #F5F1EA; --ink-2: #C8C0B4; --muted: #978F82; --line: #332D26;
+    --gold: #D9A85C; --gold-wash: #2E2519;
+    --teal: #2CC2A4; --teal-wash: #12302A;
+    --bad: #E8705F; --bad-wash: #3A201C;
+    --on-gold: #1A1611;
+    color-scheme: dark;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--page);
+    color: var(--ink);
+    font-family: var(--f-sans);
+    font-size: 16px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap {
+    max-width: 720px;
+    margin: 0 auto;
+    padding-block: 36px 72px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    display: flex;
+    flex-direction: column;
+    gap: 26px;
+  }
+
+  h1, h2, h3 { font-family: var(--f-title); font-weight: 400; margin: 0; text-wrap: balance; }
+  h1 { font-size: clamp(27px, 6vw, 36px); line-height: 1.14; }
+  h2 { font-size: 18px; line-height: 1.3; }
+  h3 { font-size: 22px; line-height: 1.22; }
+  p { margin: 0; max-width: 62ch; }
+  .eyebrow {
+    font-size: 11px; font-weight: 600; letter-spacing: 0.14em;
+    text-transform: uppercase; color: var(--gold);
+  }
+  .lead { color: var(--ink-2); }
+  .small { font-size: 13.5px; color: var(--muted); max-width: 62ch; }
+  code {
+    font-family: var(--f-mono); font-size: 0.88em;
+    background: var(--sunken); border-radius: 5px; padding: 2px 6px;
+  }
+
+  .top { display: flex; flex-direction: column; gap: 12px; }
+
+  /* ---------- Barra ---------- */
+  .barra {
+    position: sticky;
+    top: env(safe-area-inset-top, 0px);
+    z-index: 5;
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 12px; padding: 11px 14px;
+  }
+  body::before {
+    content: ""; position: fixed; inset: 0 0 auto;
+    height: env(safe-area-inset-top, 0px); z-index: 10;
+    background: var(--page);
+  }
+  .barra-trilho {
+    flex: 1; height: 7px; border-radius: 999px; background: var(--sunken);
+    overflow: hidden; min-width: 60px; display: flex;
+  }
+  .barra-ok, .barra-mal { height: 100%; width: 0; transition: width .25s ease; }
+  .barra-ok  { background: var(--teal); }
+  .barra-mal { background: var(--bad); }
+  @media (prefers-reduced-motion: reduce) { .barra-ok, .barra-mal { transition: none; } }
+  .barra-txt {
+    font-size: 13px; font-variant-numeric: tabular-nums; color: var(--ink-2);
+    white-space: nowrap; font-weight: 500;
+  }
+  .barra-txt b.mal { color: var(--bad); }
+  .barra button {
+    font: inherit; font-size: 12.5px; background: none; color: var(--muted);
+    border: 1px solid var(--line); border-radius: 8px; padding: 5px 10px;
+    cursor: pointer; white-space: nowrap;
+  }
+  .barra button:hover { color: var(--ink); }
+  .barra button.on { background: var(--bad-wash); color: var(--bad); border-color: var(--bad); }
+  .barra button:focus-visible, .chk-box:focus-visible, .chk-mal:focus-visible {
+    outline: 2px solid var(--gold); outline-offset: 2px;
+  }
+
+  /* ---------- Partes e seções ---------- */
+  .parte {
+    display: flex; flex-direction: column; gap: 5px;
+    border-top: 2px solid var(--gold); padding-top: 14px; margin-top: 4px;
+  }
+  .parte-meta { font-size: 12px; color: var(--muted); }
+
+  .sec {
+    display: flex; flex-direction: column; gap: 10px;
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 12px; padding: 16px;
+  }
+  .sec > h2 { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+  .sec > h2 .num {
+    font-family: var(--f-sans); font-size: 12px; font-weight: 700;
+    color: var(--gold); letter-spacing: 0.04em;
+  }
+  .sec p { font-size: 14.5px; color: var(--ink-2); }
+
+  /* ---------- Item de verificação ---------- */
+  .checks { display: flex; flex-direction: column; gap: 2px; }
+  .chk {
+    display: grid; grid-template-columns: 24px minmax(0, 1fr) 28px;
+    gap: 10px; align-items: start;
+    padding: 8px 0; border-bottom: 1px solid var(--line);
+  }
+  .chk:last-child { border-bottom: none; }
+  .chk-box {
+    width: 20px; height: 20px; margin-top: 2px; padding: 0;
+    border: 1.5px solid var(--muted); border-radius: 5px;
+    background: none; cursor: pointer; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 700; color: transparent; line-height: 1;
+  }
+  .chk-txt { font-size: 14.5px; color: var(--ink); min-width: 0; }
+  .chk-txt b { font-weight: 600; }
+  .chk-mal {
+    width: 24px; height: 24px; margin-top: 0; padding: 0;
+    border: 1px solid var(--line); border-radius: 6px; background: none;
+    color: var(--muted); cursor: pointer; font-size: 13px; line-height: 1;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .chk-mal:hover { color: var(--bad); border-color: var(--bad); }
+
+  .chk.ok .chk-box {
+    background: var(--teal); border-color: var(--teal); color: var(--on-gold);
+  }
+  .chk.ok .chk-txt { color: var(--muted); text-decoration: line-through; }
+
+  .chk.mal { background: var(--bad-wash); border-radius: 8px; padding: 8px 10px; }
+  .chk.mal .chk-box { border-color: var(--bad); }
+  .chk.mal .chk-txt { color: var(--bad); }
+  .chk.mal .chk-mal { color: var(--bad); border-color: var(--bad); background: var(--card); }
+
+  body.so-falhas .chk:not(.mal) { display: none; }
+  body.so-falhas .sec:not(:has(.chk.mal)) { display: none; }
+  body.so-falhas .parte { display: none; }
+
+  /* ---------- Avisos ---------- */
+  .nota {
+    display: flex; flex-direction: column; gap: 3px;
+    padding: 12px 14px; border-radius: 10px; font-size: 14.5px;
+    border-left: 3px solid var(--gold); background: var(--gold-wash); color: var(--ink-2);
+  }
+  .nota strong { color: var(--ink); font-weight: 600; }
+  .nota.cuidado { border-left-color: var(--bad); background: var(--bad-wash); color: var(--bad); }
+  .nota.cuidado strong { color: var(--bad); }
+  .nota.certo { border-left-color: var(--teal); background: var(--teal-wash); color: var(--ink-2); }
+
+  /* ---------- Tabela ---------- */
+  .tabela-wrap { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; min-width: 380px; }
+  th, td { text-align: left; padding: 9px 12px 9px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-size: 10.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+  td:first-child { font-weight: 600; }
+
+  footer {
+    font-size: 13px; color: var(--muted);
+    border-top: 1px solid var(--line); padding-top: 16px;
+  }
+</style>
+
+<div class="wrap">
+
+  <div class="top">
+    <div class="eyebrow">Na sua conta · antes de instalar na dela</div>
+    <h1>Primeiro Teste</h1>
+    <p class="lead">A primeira execução de verdade deste projeto. Marque o que passou, e principalmente o <strong>✗</strong> no que falhar — no fim, o filtro "só falhas" vira o relatório.</p>
+  </div>
+
+  <div class="barra">
+    <div class="barra-trilho"><div class="barra-ok" id="ok"></div><div class="barra-mal" id="mal"></div></div>
+    <span class="barra-txt" id="progresso">0 de 48</span>
+    <button type="button" id="filtro">Só falhas</button>
+    <button type="button" id="zerar">Zerar</button>
+  </div>
+
+  <div class="nota cuidado">
+    <strong>Instale na SUA conta Google, não na dela.</strong>
+    <span>Você acha os erros antes de ela ver, não precisa marcar hora, e ela não leva o susto da tela de permissões. No fim, <strong>guarde</strong> esta instalação: fica o lugar de testar mudança futura sem tocar nos dados reais dela.</span>
+  </div>
+
+  <div class="nota">
+    <strong>Nada deste projeto nunca rodou no Apps Script.</strong>
+    <span>Toda a verificação até aqui foi estática ou com dublês — 11 suítes em <code>_verificacao/</code>. Este roteiro é a primeira execução real. Trate cada falha como <strong>achado novo</strong>, não como regressão.</span>
+  </div>
+
+  <!-- ===================== PARTE 0 ===================== -->
+  <div class="parte">
+    <div class="eyebrow">Parte 0</div>
+    <h3>Preparar</h3>
+    <div class="parte-meta">10 minutos · 6 itens</div>
+  </div>
+
+  <div class="sec">
+    <h2><span class="num">0.1</span> O financeiro primeiro</h2>
+    <p>Sem ele o prontuário funciona, mas não lança receita — e o encaixe entre os dois é a parte mais importante do teste. Siga o <code>COMO_INSTALAR.md</code> da pasta <code>Controle Financeiro Consultorio</code>, já com o <code>Code.gs</code> novo.</p>
+    <div class="checks">
+      <div class="chk" data-chk="0.1a"><button class="chk-box" type="button" aria-pressed="false">✓</button><div class="chk-txt">O financeiro está instalado e o <code>setup</code> rodou sem erro.</div><button class="chk-mal" type="button" title="Falhou">✗</button></div>
+      <div class="chk" data-chk="0.1b"><button class="chk-box" type="button" aria-pressed="false">✓</button><div class="chk-txt">A planilha tem as abas <code>Lançamentos</code>, <code>Categorias</code> e <code>Resumo</code>, <b>sem</b> aba de fábrica sobrando (<code>Página1</code>, <code>Planilha1</code> ou <code>Sheet1</code>). Sobrou alguma? <b>Anote o nome exato</b> — é a última dúvida aberta da terceira revisão.</div><button class="chk-mal" type="button" title="Falhou">✗</button></div>
+    </div>
+  </div>
+
+  <div class="sec">
+    <h2><span class="num">0.2</span> O prontuário</h2>
+    <p>Passos 1 a 8 do <code>COMO_INSTALAR.md</code> desta pasta. Os dois enganos mais comuns: colar no arquivo errado (confira a primeira linha de cada um) e esquecer o fuso <b>antes</b> do <code>setup</code>.</p>
+    <div class="checks">
+      <div class="chk" data-chk="0.2a"><button class="chk-box" type="button" aria-pressed="false">✓</button><div class="chk-txt">Os cinco arquivos estão colados, e a primeira linha de cada um confere: <code>Index</code> com <code>&lt;!DOCTYPE html&gt;</code>, <code>Stylesheet</code> e <code>Logo</code> com <code>&lt;style&gt;</code>, <code>JavaScript</code> com <code>&lt;script&gt;</code>.</div><button class="chk-mal" type="button" title="Falhou">✗</button></div>
+      <div class="chk" data-chk="0.2b"><button class="chk-box" type="button" aria-pressed="false">✓</button><div class="chk-txt">O fuso do projeto está em <b>(GMT-03:00) São Paulo</b>, e isso foi feito <b>antes</b> de rodar o <code>setup</code>.</div><button class="chk-mal" type="button" title="Falhou">✗</button></div>
+    </div>
+  </div>
+
+  <div class="sec">
+    <h2><span class="num">0.3</span> As três linhas do log</h2>
+    <p>Qualquer <b>ATENÇÃO</b> aqui: resolva antes de seguir. É o que faz data de atendimento cair no dia errado, e depois é silencioso.</p>
+    <div class="checks">
+      <div class="chk" data-chk="0.3a"><button class="chk-box" type="button" aria-pressed="false">✓</button><div class="chk-txt">O log traz as três: o link da planilha <code>Prontuário — Duo Vitta</code>, <b>Financeiro encontrado e ligado: ...</b> e <b>Fusos ok: America/Sao_Paulo.</b></div><button class="chk-mal" type="button" title="Falhou">✗</button></div>
+      <div class="chk" data-chk="0.3b"><button class="chk-box" type="button" aria-pressed="false">✓</button><div class="chk-txt">A planilha do prontuário tem as <b>seis</b> abas do app e nenhuma aba de fábrica vazia sobrando.</div><button class="chk-mal" type="button" title="Falhou">✗</button></div>
+    </div>
+    <p class="small">Se não achou o financeiro: copie o ID da planilha (entre <code>/d/</code> e <code>/edit</code> na URL) e rode <code>ligarFinanceiro('ID_AQUI')</code> no editor.</p>
+  </div>
+
+  <div class="sec">
+    <h2><span class="num">0.4</span> Ligar o lembrete nesta instalação</h2>
+    <p>Ele <b>nasce desligado</b>, porque a instalação dela vai sem ele até ela decidir o número. Aqui você quer testar:</p>
+    <div class="nota certo">
+      <strong>Planilha → aba Config → <code>lembrete_preparado</code>: troque <code>não</code> por <code>sim</code> → recarregue o app.</strong>
+      <span>Não precisa republicar. A configuração é <b>por planilha</b>, então ligar aqui <strong>não liga nada na conta dela</strong>.</span>
+    </div>
+  </div>
+
+  <!-- ===================== PARTE 1 ===================== -->
+  <div class="parte">
+    <div class="eyebrow">Parte 1</div>
+    <h3>No computador</h3>
+    <div class="parte-meta">15 minutos · a maior parte do roteiro é mais rápida assim</div>
+  </div>
+
+  <div class="sec">
+    <h2><span class="num">1.1</span> Abertura</h2>
+    <div class="checks">
+      <div class="chk" data-chk="1.1a"><button class="chk-box" type="button" aria-pressed="false">✓</button><div class="chk-txt">Abre na aba <b>Hoje</b>, no dia de hoje, com "Nenhum horário neste dia".</div><button class="chk-mal" type="button" title="Falhou">✗</button></div>
+      <div class="chk" data-chk="1.1b"><button class="chk-box" type="button" aria-pressed="false">✓</button><div class="chk-txt">O logo e as cores aparecem (creme e dourado), não um HTML cru. Saiu cru? O <code>Stylesheet</code> foi colado no arquivo errado.</div><button class="chk-mal" type="button" title="Falhou">✗</button></div>
+      <div class="chk" data-chk="1.1c"><button class="chk-box" type="button" aria-pressed="false">✓</button><div class="chk-txt">O link <b>planilha</b> no topo abre a planilha certa.</div><button class="chk-mal" type="button" title="Falhou">✗</button></div>
+    </div>
+  </div>
+
+  <div class="sec">
+    <h2><span class="num">1.2</span> Paciente e regime de caixa <span class="num">o teste central</span></h2>
+    <p>Cadastre <b>três</b> pacientes pela aba Pacientes → <b>Novo paciente</b>, um de cada origem, todos com telefone:</p>
+    <div class="tabela-wrap">
+      <table>
+        <thead><tr><th>Nome</th><th>Origem</th><th>Telefone</th></tr></thead>
+        <tbody>
+          <tr><td>Teste Proprio</td><td>Consultório próprio</td><td>o seu celular</td></tr>
+          <tr><td>Teste Tia</td><td>Consultório da tia</td><td>o seu celular</td></tr>
+          <tr><td>Teste Smile</td><td>Parceria Smile</td><td>o seu celular</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="nota cuidado">
+      <strong>Digite o telefone com DDD</strong>, como <code>(11) 98888-1234</code>.
+      <span>O app monta o link do WhatsApp a partir dos dígitos: com DDD vira <code>55</code> + 11 dígitos. <strong>Sem DDD são 9 dígitos, o app recusa e mostra "falta o telefone"</strong> — parece bug, é a validação funcionando. Número fixo (10 dígitos) monta link, mas o WhatsApp vai dizer que não existe.</span>
+    </div>
+    <p>Em cada um: <b>Novo atendimento</b> → marque um dente → <b>Restauração</b> → valor <b>350</b> → salvar.</p>
+    <div class="checks">
+      <div class="chk" data-chk="1.2a"><button class="chk-box" type="button" aria-pressed="false">✓</button><div class="chk-txt"><b>Teste Proprio:</b> o aviso antes de salvar diz "Entra como receita no financeiro (Consultório próprio)", e o toast depois diz <code>Salvo · R$ 350,00 no financeiro</code>.</div><button class="chk-mal" type="button" title="Falhou">✗</button></div>
+      <div class="chk" data-chk="1.2b"><button class="chk-box" type="button" aria-pressed="false">✓</button><div class="chk-txt"><b>Teste Tia</b> e <b>Teste Smile:</b> o aviso diz que o valor fica só no prontuário, e o toast diz <code>Salvo · valor só no prontuário</code>.</div><button class="chk-mal" type="button" title="Falhou">✗</button></div>
+      <div class="chk" data-chk="1.2c"><button class="chk-box" type="button" aria-pressed="false">✓</button><div class="chk-txt">Na planilha do <b>financeiro</b>, aba <code>Lançamentos</code>: <b>uma linha só</b>, a do Teste Proprio. ID começa com <code>L</code> · Data de hoje · Mês <code>2026-12</code> · Tipo <code>Receita</code> · Categoria <code>Consultório próprio</code> · Subcategoria <code>Restauração</code> · Descrição <code>Teste Proprio</code> · Valor 350 · Forma <code>Pix</code>.</div><button class="chk-mal" type="button" title="Falhou">✗</button></div>
+      <div class="chk" data-chk="1.2d"><button class="chk-box" type="button" aria-pressed="false">✓</button><div class="chk-txt">No <b>app financeiro</b>, o lançamento aparece no painel com categoria e subcategoria reconhecidas — não "sem classificação".</div><button class="chk-mal" type="button" title="Falhou">✗</button></div>
+    </div>
+    <div class="nota certo">
+      <strong>Se os dois últimos passarem, o encaixe entre os apps está certo.</strong>
+      <span>É o que mais importa em todo o teste.</span>
+    </div>
+  </div>
+
+  <div class="sec">
+    <h2><span class="num">1.3</span> Valor e preços</h2>
+    <p>Na planilha do prontuário, aba <code>Preços</code>, ponha <b>350</b> em Restauração e <b>500</b> em Limpeza. Feche e reabra o app.</p>
+    <div class="checks">
+      <div class="chk" data-chk="1.3a"><button class="chk-box" type="button" aria-pressed="false">✓</button><div class="chk-txt">Novo atendimento: toque <b>Limpeza</b> (campo vira 500), depois <b>Restauração</b> → o campo vira <b>350</b>, não fica 500.</div><button class="chk-mal" type="button" title="Falhou">✗</button></div>
+      <div class="chk" data-chk="1.3b"><button class="chk-box" type="button" aria-pressed="false">✓</button><div class="chk-txt">Digite <b>420</b> à mão e troque de procedimento → continua <b>420</b>.</div><button class="chk-mal" type="button" title="Falhou">✗</button></div>
+      <div class="chk" data-chk="1.3c"><button class="chk-box" type="button" aria-pressed="false">✓</button><div class="chk-txt">Digite <code>abc</code> no valor e salve → aparece "Não entendi o valor. Use só números…" e <b>não salva</b>. Antes isso salvava como R$ 0 em silêncio.</div><button class="chk-mal" type="button" title="Falhou">✗</button></div>
+      <div class="chk" data-chk="1.3d"><button class="chk-box" type="button" aria-pressed="false">✓</button><div class="chk-txt">Campo em branco continua valendo zero de verdade, e <code>R$</code> sem dígito nenhum conta como branco.</div><button class="chk-mal" type="button" title="Falhou">✗</button></div>
+    </div>
+  </div>
+
+  <div class="sec">
+    <h2><span class="num">1.4</span> Homônimos</h2>
+    <div class="checks">
+      <div class="chk" data-chk="1.4a"><button class="chk-box" type="button" aria-pressed="false">✓</button><div class="chk-txt">Cadastre um <b>segundo</b> Teste Proprio, com outro telefone.</div><button class="chk-mal" type="button" title="Falhou">✗</button></div>
+      <div class="chk" data-chk="1.4b"><button class="chk-box" type="button" aria-pressed="false">✓</button><div class="chk-txt">Aba Hoje → <b>Marcar horário</b> → digite <code>Teste Proprio</code>. Aparecem <b>os dois</b>, cada um com telefone embaixo, e o recado "Há 2 pacientes com esse nome". O app <b>não</b> escolhe sozinho.</div><button class="chk-mal" type="button" title="Falhou">✗</button></div>
+      <div class="chk" data-chk="1.4c"><button class="chk-box" type="button" aria-pressed="false">✓</button><div class="chk-txt">Digite <code>Teste Tia</code> (nome único) → escolhe sozinho <b>e</b> aparece "+ Cadastrar outra pessoa com este nome".</div><button class="chk-mal" type="button" title="Falhou">✗</button></div>
+    </div>
+  </div>
+
+  <div class="sec">
+    <h2><span class="num">1.5</span> Agenda e cartão de lembretes</h2>
+    <p>Precisa do <code>lembrete_preparado = sim</code> do item <b>0.4</b>. Se o quadro não aparecer de jeito nenhum, é a chave — confira a aba Config antes de procurar outro culpado.</p>
+    <div class="nota">
+      <strong>O horário tem que ser para amanhã.</strong>
+      <span>O quadro mostra de agora até o fim do dia de amanhã. Consulta de hoje não entra, e isso parece bug quando não é.</span>
+    </div>
+    <div class="nota">
+      <strong>Mandando para você mesmo.</strong>
+      <span>O link abre a conversa com o seu próprio número — no WhatsApp, a "Mensagem para você mesmo". Normalmente funciona e o texto vem preenchido. Se o seu WhatsApp recusar, use um segundo número. O que este teste prova — <b>o link abre, o texto está certo, marcar e desfazer funcionam</b> — não depende de quem recebe.</span>
+    </div>
+    <div class="checks">
+      <div class="chk" data-chk="1.5a"><button class="chk-box" type="button" aria-pressed="false">✓</button><div class="chk-txt"><b>Marcar horário</b> para <b>amanhã</b>, 10:00, Teste Tia.</div><button class="chk-mal" type="button" title="Falhou">✗</button></div>
+      <div class="chk" data-chk="1.5b"><button class="chk-box" type="button" aria-pressed="false">✓</button><div class="chk-txt">Volte para Hoje: acima da navegação de dia aparece o quadro dourado <b>Lembretes para enviar</b>, com Teste Tia, "amanhã" e o botão <b>enviar</b>.</div><button class="chk-mal" type="button" title="Falhou">✗</button></div>
+      <div class="chk" data-chk="1.5c"><button class="chk-box" type="button" aria-pressed="false">✓</button><div class="chk-txt">Na agenda de amanhã, embaixo de Teste Tia aparece <b>lembrete pendente</b>. Marque outro horário para <b>daqui a uma semana</b> → esse <b>não</b> mostra o rótulo.</div><button class="chk-mal" type="button" title="Falhou">✗</button></div>
+      <div class="chk" data-chk="1.5d"><button class="chk-box" type="button" aria-pressed="false">✓</button><div class="chk-txt">Toque <b>enviar</b>: abre o <code>web.whatsapp.com</code> com a mensagem escrita. O texto traz o primeiro nome, a data de amanhã em dd/mm e <code>10:00</code>. Como é para você, <b>envie de verdade</b>.</div><button class="chk-mal" type="button" title="Falhou">✗</button></div>
+      <div class="chk" data-chk="1.5e"><button class="chk-box" type="button" aria-pressed="false">✓</button><div class="chk-txt">De volta ao app, a linha mostra <b>desfazer</b>. Toque → o paciente volta para a fila com o botão enviar.</div><button class="chk-mal" type="button" title="Falhou">✗</button></div>
+      <div class="chk" data-chk="1.5f"><button class="chk-box" type="button" aria-pressed="false">✓</button><div class="chk-txt">Toque <b>enviar</b> de novo e deixe marcado. Na agenda de amanhã aparece <b>lembrete enviado</b> com a hora.</div><button class="chk-mal" type="button" title="Falhou">✗</button></div>
+      <div class="chk" data-chk="1.5g"><button class="chk-box" type="button" aria-pressed="false">✓</button><div class="chk-txt">Cadastre um 4º paciente <b>sem telefone</b> e marque para amanhã → no quadro aparece "falta o telefone" e o botão <b>ficha</b>.</div><button class="chk-mal" type="button" title="Falhou">✗</button></div>
+    </div>
+  </div>
+
+  <div class="sec">
+    <h2><span class="num">1.6</span> Apagar, e o que vai junto</h2>
+    <div class="checks">
+      <div class="chk" data-chk="1.6a"><button class="chk-box" type="button" aria-pressed="false">✓</button><div class="chk-txt">Na agenda de amanhã, <b>atender</b> no Teste Tia e salvar → o horário fica <b>atendido</b>.</div><button class="chk-mal" type="button" title="Falhou">✗</button></div>
+      <div class="chk" data-chk="1.6b"><button class="chk-box" type="button" aria-pressed="false">✓</button><div class="chk-txt">Na ficha, apague esse atendimento (✕ no histórico) → o toast diz "O horário voltou para a agenda", e o botão <b>atender</b> volta.</div><button class="chk-mal" type="button" title="Falhou">✗</button></div>
+      <div class="chk" data-chk="1.6c"><button class="chk-box" type="button" aria-pressed="false">✓</button><div class="chk-txt">Apague o atendimento do <b>Teste Proprio</b> (o de 350) → a confirmação avisa do valor, e a linha <b>sai</b> da aba <code>Lançamentos</code> do financeiro.</div><button class="chk-mal" type="button" title="Falhou">✗</button></div>
+    </div>
+  </div>
+
+  <div class="sec">
+    <h2><span class="num">1.7</span> Salvar duas vezes</h2>
+    <div class="checks">
+      <div class="chk" data-chk="1.7a"><button class="chk-box" type="button" aria-pressed="false">✓</button><div class="chk-txt">Abra um atendimento, preencha, e clique <b>Salvar</b> duas vezes bem rápido → entra <b>um</b> atendimento e <b>uma</b> receita, não dois.</div><button class="chk-mal" type="button" title="Falhou">✗</button></div>
+    </div>
+  </div>
+
+  <div class="sec">
+    <h2><span class="num">1.8</span> PDF</h2>
+    <div class="checks">
+      <div class="chk" data-chk="1.8a"><button class="chk-box" type="button" aria-pressed="false">✓</button><div class="chk-txt">Na ficha, <b>Exportar PDF</b> → abre, e o arquivo se chama <code>prontuario-&lt;nome&gt; (&lt;ID&gt;).pdf</code>. Com os dois homônimos, são <b>dois</b> arquivos diferentes na pasta <code>Prontuários — PDF</code>.</div><button class="chk-mal" type="button" title="Falhou">✗</button></div>
+    </div>
+  </div>
+
+  <!-- ===================== PARTE 2 ===================== -->
+  <div class="parte">
+    <div class="eyebrow">Parte 2</div>
+    <h3>No iPad</h3>
+    <div class="parte-meta">10 minutos · é a parte que não dá para verificar de outro jeito</div>
+  </div>
+
+  <div class="sec">
+    <h2><span class="num">2.1</span> Foto <span class="num">o maior risco em aberto</span></h2>
+    <p>A correção da miniatura foi feita por conhecimento da plataforma, não por execução. Se algo falhar em todo o projeto, a chance maior é aqui.</p>
+    <div class="checks">
+      <div class="chk" data-chk="2.1a"><button class="chk-box" type="button" aria-pressed="false">✓</button><div class="chk-txt">Na ficha, escolha <b>Antes</b> → <b>Escolher foto</b> → tire uma foto qualquer.</div><button class="chk-mal" type="button" title="Falhou">✗</button></div>
+      <div class="chk" data-chk="2.1b"><button class="chk-box" type="button" aria-pressed="false">✓</button><div class="chk-txt">A miniatura aparece na grade — não um quadro cinza.</div><button class="chk-mal" type="button" title="Falhou">✗</button></div>
+      <div class="chk" data-chk="2.1c"><button class="chk-box" type="button" aria-pressed="false">✓</button><div class="chk-txt"><b>Saia da ficha e volte</b> → aparece de novo.</div><button class="chk-mal" type="button" title="Falhou">✗</button></div>
+      <div class="chk" data-chk="2.1d"><button class="chk-box" type="button" aria-pressed="false">✓</button><div class="chk-txt">Feche o app por completo, abra e volte na ficha → aparece de novo.</div><button class="chk-mal" type="button" title="Falhou">✗</button></div>
+      <div class="chk" data-chk="2.1e"><button class="chk-box" type="button" aria-pressed="false">✓</button><div class="chk-txt">Toque na miniatura → abre a foto inteira no Drive, numa aba nova.</div><button class="chk-mal" type="button" title="Falhou">✗</button></div>
+    </div>
+    <div class="nota cuidado">
+      <strong>Quadro cinza = o problema do cookie de terceiro no Safari dentro do iframe.</strong>
+      <span>É o risco técnico nº 1 do projeto. Anote o modelo do iPad e a versão do iOS, e me diga. Não improvise conserto.</span>
+    </div>
+  </div>
+
+  <div class="sec">
+    <h2><span class="num">2.2</span> Caneta</h2>
+    <div class="checks">
+      <div class="chk" data-chk="2.2a"><button class="chk-box" type="button" aria-pressed="false">✓</button><div class="chk-txt">No atendimento, toque os dentes com a Apple Pencil: marca em dourado.</div><button class="chk-mal" type="button" title="Falhou">✗</button></div>
+      <div class="chk" data-chk="2.2b"><button class="chk-box" type="button" aria-pressed="false">✓</button><div class="chk-txt"><b>Rabiscar à mão</b>: o traço engrossa quando você aperta.</div><button class="chk-mal" type="button" title="Falhou">✗</button></div>
+      <div class="chk" data-chk="2.2c"><button class="chk-box" type="button" aria-pressed="false">✓</button><div class="chk-txt">A palma apoiada na tela <b>não</b> desenha.</div><button class="chk-mal" type="button" title="Falhou">✗</button></div>
+      <div class="chk" data-chk="2.2d"><button class="chk-box" type="button" aria-pressed="false">✓</button><div class="chk-txt"><b>Desfazer traço</b> e <b>Apagar tudo</b> funcionam.</div><button class="chk-mal" type="button" title="Falhou">✗</button></div>
+      <div class="chk" data-chk="2.2e"><button class="chk-box" type="button" aria-pressed="false">✓</button><div class="chk-txt">Salve e confira que o PNG do rabisco foi para a pasta do paciente no Drive.</div><button class="chk-mal" type="button" title="Falhou">✗</button></div>
+    </div>
+  </div>
+
+  <div class="sec">
+    <h2><span class="num">2.3</span> Lembrete no aparelho certo</h2>
+    <div class="checks">
+      <div class="chk" data-chk="2.3a"><button class="chk-box" type="button" aria-pressed="false">✓</button><div class="chk-txt">No <b>celular</b> (onde o WhatsApp está instalado), toque <b>enviar</b> no quadro → o <b>aplicativo</b> do WhatsApp abre na conversa, com o texto pronto.</div><button class="chk-mal" type="button" title="Falhou">✗</button></div>
+      <div class="chk" data-chk="2.3b"><button class="chk-box" type="button" aria-pressed="false">✓</button><div class="chk-txt"><b>Envie de verdade</b> para o seu número e olhe como chega. É exatamente o que uma paciente dela vai ler. Não gostou do texto? Sai da chave <code>lembrete_texto</code>, sem código.</div><button class="chk-mal" type="button" title="Falhou">✗</button></div>
+      <div class="chk" data-chk="2.3c"><button class="chk-box" type="button" aria-pressed="false">✓</button><div class="chk-txt">De volta ao app, a linha mostra <b>desfazer</b>, não o botão enviar.</div><button class="chk-mal" type="button" title="Falhou">✗</button></div>
+    </div>
+  </div>
+
+  <div class="sec">
+    <h2><span class="num">2.4</span> Formulário no Safari</h2>
+    <div class="checks">
+      <div class="chk" data-chk="2.4a"><button class="chk-box" type="button" aria-pressed="false">✓</button><div class="chk-txt"><b>Marcar horário</b> → digitar nome: as sugestões aparecem como botões (o <code>&lt;datalist&gt;</code> foi trocado por causa do Safari do iPad).</div><button class="chk-mal" type="button" title="Falhou">✗</button></div>
+      <div class="chk" data-chk="2.4b"><button class="chk-box" type="button" aria-pressed="false">✓</button><div class="chk-txt">Os campos de data e hora abrem o seletor do iOS.</div><button class="chk-mal" type="button" title="Falhou">✗</button></div>
+      <div class="chk" data-chk="2.4c"><button class="chk-box" type="button" aria-pressed="false">✓</button><div class="chk-txt">Nenhum campo dá zoom automático ao receber o toque.</div><button class="chk-mal" type="button" title="Falhou">✗</button></div>
+    </div>
+  </div>
+
+  <!-- ===================== PARTE 3 ===================== -->
+  <div class="parte">
+    <div class="eyebrow">Parte 3</div>
+    <h3>A virada do dia</h3>
+    <div class="parte-meta">Não dá para apressar — precisa de uma noite</div>
+  </div>
+
+  <div class="sec">
+    <h2><span class="num">3.1</span> Deixe o app aberto no iPad hoje à noite</h2>
+    <p>Amanhã de manhã, <b>sem fechar nem recarregar</b>:</p>
+    <div class="checks">
+      <div class="chk" data-chk="3.1a"><button class="chk-box" type="button" aria-pressed="false">✓</button><div class="chk-txt">O quadro de lembretes mostra as consultas de <b>amanhã</b>, não as de ontem.</div><button class="chk-mal" type="button" title="Falhou">✗</button></div>
+      <div class="chk" data-chk="3.1b"><button class="chk-box" type="button" aria-pressed="false">✓</button><div class="chk-txt">Abrindo um atendimento novo, a data já é a de <b>hoje</b>.</div><button class="chk-mal" type="button" title="Falhou">✗</button></div>
+    </div>
+    <p class="small">É a correção que impede a receita de cair no mês errado no dia 1º.</p>
+  </div>
+
+  <!-- ===================== PARTE 4 ===================== -->
+  <div class="parte">
+    <div class="eyebrow">Parte 4</div>
+    <h3>Limpeza</h3>
+  </div>
+
+  <div class="sec">
+    <h2><span class="num">4.1</span> Apagar o teste</h2>
+    <div class="checks">
+      <div class="chk" data-chk="4.1a"><button class="chk-box" type="button" aria-pressed="false">✓</button><div class="chk-txt">Apague os pacientes de teste pela planilha (aba <code>Pacientes</code>) e as linhas de teste em <code>Procedimentos</code>, <code>Agenda</code> e <code>Fotos</code>.</div><button class="chk-mal" type="button" title="Falhou">✗</button></div>
+      <div class="chk" data-chk="4.1b"><button class="chk-box" type="button" aria-pressed="false">✓</button><div class="chk-txt">Apague a linha de teste da aba <code>Lançamentos</code> do financeiro, se sobrou.</div><button class="chk-mal" type="button" title="Falhou">✗</button></div>
+      <div class="chk" data-chk="4.1c"><button class="chk-box" type="button" aria-pressed="false">✓</button><div class="chk-txt">As fotos de teste ficam na lixeira do Drive por 30 dias; esvazie se quiser.</div><button class="chk-mal" type="button" title="Falhou">✗</button></div>
+    </div>
+    <div class="nota certo">
+      <strong>Guarde esta instalação.</strong>
+      <span>Da próxima vez que mexermos no código, é aqui que se testa antes de chegar perto dos dados dela. O <code>lembrete_preparado</code> pode ficar como você quiser <b>aqui</b> — a dela nasce <code>não</code> sozinha, porque isso vem do código.</span>
+    </div>
+  </div>
+
+  <!-- ===================== FECHAMENTO ===================== -->
+  <div class="parte">
+    <div class="eyebrow">Depois do teste</div>
+    <h3>O que decidir, e o que me contar</h3>
+  </div>
+
+  <p>O lembrete é a única função que ficou de fora da entrega dela, e a decisão é sua, com o que você viu funcionando:</p>
+
+  <div class="tabela-wrap">
+    <table>
+      <thead><tr><th>Decisão</th><th>O que acontece</th></tr></thead>
+      <tbody>
+        <tr><td>Entregar sem, ligar na semana 2</td><td>É o plano atual. Nada a fazer. A seção 9 do manual dela vira um aviso curto de "existe e será ligado depois".</td></tr>
+        <tr><td>Entregar com</td><td>Eu troco o seed de volta para <code>sim</code>, republico as páginas, e a seção 9 do manual fica como está.</td></tr>
+        <tr><td>Mudar o texto</td><td>Só a chave <code>lembrete_texto</code>. Me manda o texto novo e eu ajusto o padrão.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="nota">
+    <strong>Para cada falha: o que você fez, o que apareceu, e o texto do erro.</strong>
+    <span>No Apps Script, <b>Execuções</b> (ícone de relógio à esquerda) mostra o erro completo de cada chamada — é o que mais ajuda. Use o filtro <b>Só falhas</b> no topo para listar tudo de uma vez.</span>
+  </div>
+
+  <p class="small">Dois avisos que <strong>não</strong> são erro: "não verificado pelo Google" na autorização, que é por ser script pessoal; e, se você pular o item 0.1, a tela de atendimento avisando em vermelho que não achou a planilha do financeiro — é o comportamento correto.</p>
+
+  <footer>Primeiro teste do prontuário · na conta do Lorenzo</footer>
+</div>
+
+<script>
+  (function () {
+    'use strict';
+
+    var CHAVE = 'primeiro-teste-v1';
+
+    function ler() {
+      try {
+        var cru = window.localStorage.getItem(CHAVE);
+        return cru ? JSON.parse(cru) : {};
+      } catch (e) { return {}; }
+    }
+    function gravar(e2) {
+      try { window.localStorage.setItem(CHAVE, JSON.stringify(e2)); } catch (e) { /* segue */ }
+    }
+
+    var estado = ler();
+    var itens = Array.prototype.slice.call(document.querySelectorAll('.chk'));
+    var total = itens.length;
+
+    function pintar() {
+      var ok = 0, mal = 0;
+      itens.forEach(function (it) {
+        var id = it.getAttribute('data-chk');
+        var v = estado[id];
+        it.classList.toggle('ok', v === 'ok');
+        it.classList.toggle('mal', v === 'mal');
+        it.querySelector('.chk-box').setAttribute('aria-pressed', v === 'ok' ? 'true' : 'false');
+        if (v === 'ok') ok++;
+        if (v === 'mal') mal++;
+      });
+      var txt = ok + ' de ' + total;
+      if (mal) txt += ' · <b class="mal">' + mal + ' falhou' + (mal > 1 ? 'ram' : '') + '</b>';
+      document.getElementById('progresso').innerHTML = txt;
+      document.getElementById('ok').style.width = Math.round((ok / total) * 100) + '%';
+      document.getElementById('mal').style.width = Math.round((mal / total) * 100) + '%';
+    }
+
+    itens.forEach(function (it) {
+      var id = it.getAttribute('data-chk');
+      it.querySelector('.chk-box').addEventListener('click', function () {
+        estado[id] = (estado[id] === 'ok') ? null : 'ok';
+        if (!estado[id]) delete estado[id];
+        gravar(estado); pintar();
+      });
+      it.querySelector('.chk-mal').addEventListener('click', function () {
+        estado[id] = (estado[id] === 'mal') ? null : 'mal';
+        if (!estado[id]) delete estado[id];
+        gravar(estado); pintar();
+      });
+    });
+
+    var btnFiltro = document.getElementById('filtro');
+    btnFiltro.addEventListener('click', function () {
+      var on = document.body.classList.toggle('so-falhas');
+      btnFiltro.classList.toggle('on', on);
+      btnFiltro.textContent = on ? 'Ver tudo' : 'Só falhas';
+    });
+
+    document.getElementById('zerar').addEventListener('click', function () {
+      estado = {}; gravar(estado); pintar();
+    });
+
+    pintar();
+  })();
+</script>

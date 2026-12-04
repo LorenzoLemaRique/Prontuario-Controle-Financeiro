@@ -1,0 +1,3 @@
+# Guarda LF no repositorio, mesmo trabalhando no Windows.
+* text=auto eol=lf
+*.ogg binary

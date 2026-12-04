@@ -1,0 +1,525 @@
+<title>Instalar o Financeiro</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Lustria&display=swap">
+<style>
+  /* Layout: uma coluna de passos numerados para a instalação nova, e no fim
+     um bloco separado para o caso em que o app já existe na conta — que é o
+     da Beatriz, e onde criar projeto novo seria errado. */
+  :root {
+    --page:     #FBF8F1;
+    --card:     #FDFBF6;
+    --sunken:   #EFECE3;
+    --ink:      #303030;
+    --ink-2:    #5C5A57;
+    --muted:    #857D72;
+    --line:     #E3DED5;
+    --gold:     #9C6A28;
+    --gold-wash:#F6EDDF;
+    --teal:     #00705C;
+    --teal-wash:#E0F0EC;
+    --bad:      #B5342A;
+    --bad-wash: #FAE8E5;
+    --on-gold:  #FFFFFF;
+
+    --f-title: "Lustria", Georgia, "Times New Roman", serif;
+    --f-sans:  "DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --f-mono:  ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --page: #141210; --card: #1E1B17; --sunken: #2A251F;
+      --ink: #F5F1EA; --ink-2: #C8C0B4; --muted: #978F82; --line: #332D26;
+      --gold: #D9A85C; --gold-wash: #2E2519;
+      --teal: #2CC2A4; --teal-wash: #12302A;
+      --bad: #E8705F; --bad-wash: #3A201C;
+      --on-gold: #1A1611;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --page: #141210; --card: #1E1B17; --sunken: #2A251F;
+    --ink: #F5F1EA; --ink-2: #C8C0B4; --muted: #978F82; --line: #332D26;
+    --gold: #D9A85C; --gold-wash: #2E2519;
+    --teal: #2CC2A4; --teal-wash: #12302A;
+    --bad: #E8705F; --bad-wash: #3A201C;
+    --on-gold: #1A1611;
+    color-scheme: dark;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--page);
+    color: var(--ink);
+    font-family: var(--f-sans);
+    font-size: 16px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap {
+    max-width: 720px;
+    margin: 0 auto;
+    padding-block: 36px 72px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    display: flex;
+    flex-direction: column;
+    gap: 30px;
+  }
+
+  h1, h2, h3 { font-family: var(--f-title); font-weight: 400; margin: 0; text-wrap: balance; }
+  h1 { font-size: clamp(27px, 6vw, 36px); line-height: 1.14; }
+  h2 { font-size: 17px; line-height: 1.3; }
+  h3 { font-size: 21px; line-height: 1.25; }
+  p { margin: 0; max-width: 62ch; }
+  .eyebrow {
+    font-size: 11px; font-weight: 600; letter-spacing: 0.14em;
+    text-transform: uppercase; color: var(--gold);
+  }
+  .lead { color: var(--ink-2); }
+  .small { font-size: 13.5px; color: var(--muted); max-width: 62ch; }
+  code {
+    font-family: var(--f-mono); font-size: 0.88em;
+    background: var(--sunken); border-radius: 5px; padding: 2px 6px;
+  }
+
+  .top { display: flex; flex-direction: column; gap: 12px; }
+  .barra {
+    display: flex; align-items: center; gap: 12px;
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 12px; padding: 12px 15px;
+  }
+  .barra-trilho {
+    flex: 1; height: 7px; border-radius: 999px; background: var(--sunken);
+    overflow: hidden; min-width: 0;
+  }
+  .barra-cheio {
+    height: 100%; width: 0; border-radius: 999px; background: var(--gold);
+    transition: width .25s ease;
+  }
+  @media (prefers-reduced-motion: reduce) { .barra-cheio { transition: none; } }
+  .barra-txt {
+    font-size: 13px; font-variant-numeric: tabular-nums; color: var(--ink-2);
+    white-space: nowrap; font-weight: 500;
+  }
+  .barra button {
+    font: inherit; font-size: 12.5px; background: none; color: var(--muted);
+    border: 1px solid var(--line); border-radius: 8px; padding: 5px 10px;
+    cursor: pointer; white-space: nowrap;
+  }
+  .barra button:hover { color: var(--ink); }
+
+  .passos { display: flex; flex-direction: column; gap: 10px; }
+  .passo {
+    display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 14px;
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 12px; padding: 15px 16px;
+    align-items: start;
+  }
+  .passo.feito { background: var(--page); }
+  .passo.feito .passo-n { background: var(--teal); border-color: var(--teal); color: var(--on-gold); }
+  .passo.feito > .corpo > h2 { color: var(--muted); text-decoration: line-through; }
+
+  .passo-n {
+    width: 26px; height: 26px; border-radius: 50%; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 700; font-family: var(--f-sans);
+    background: var(--gold); color: var(--on-gold); border: 1px solid var(--gold);
+    cursor: pointer; padding: 0; font-variant-numeric: tabular-nums;
+    margin-top: 1px;
+  }
+  .passo-n:focus-visible, .copiar:focus-visible, .barra button:focus-visible {
+    outline: 2px solid var(--gold); outline-offset: 2px;
+  }
+  .corpo { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+  .corpo p { font-size: 14.5px; color: var(--ink-2); }
+  .corpo ul {
+    margin: 0; padding-left: 20px; font-size: 13.5px; color: var(--muted);
+    display: flex; flex-direction: column; gap: 4px;
+  }
+
+  .arquivos { display: flex; flex-direction: column; gap: 8px; margin-top: 2px; }
+  .arq {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px 12px; align-items: center;
+    background: var(--sunken); border-radius: 10px; padding: 10px 12px;
+  }
+  .arq.pronto { background: var(--teal-wash); }
+  .arq-nome {
+    font-family: var(--f-mono); font-size: 14px; font-weight: 600; color: var(--ink);
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .arq-meta { grid-column: 1; font-size: 12px; color: var(--muted); }
+  .arq-meta b { font-family: var(--f-mono); font-weight: 600; color: var(--ink-2); }
+  .copiar {
+    grid-row: 1 / span 2; grid-column: 2;
+    font: inherit; font-size: 14px; font-weight: 600;
+    background: var(--gold); color: var(--on-gold);
+    border: none; border-radius: 9px; padding: 11px 18px;
+    cursor: pointer; white-space: nowrap; min-width: 112px;
+  }
+  .copiar[disabled] { opacity: .45; cursor: default; }
+  .copiar.ok { background: var(--teal); }
+  @media (max-width: 460px) {
+    .arq { grid-template-columns: minmax(0, 1fr); }
+    .copiar { grid-row: auto; grid-column: 1; width: 100%; }
+  }
+
+  .manual { margin-top: 6px; display: none; flex-direction: column; gap: 6px; }
+  .manual.on { display: flex; }
+  .manual textarea {
+    width: 100%; height: 90px; font-family: var(--f-mono); font-size: 11px;
+    border: 1px solid var(--gold); border-radius: 8px; padding: 8px;
+    background: var(--card); color: var(--ink); resize: vertical;
+  }
+
+  .nota {
+    display: flex; flex-direction: column; gap: 3px;
+    padding: 12px 14px; border-radius: 10px; font-size: 14.5px;
+    border-left: 3px solid var(--gold); background: var(--gold-wash); color: var(--ink-2);
+  }
+  .nota strong { color: var(--ink); font-weight: 600; }
+  .nota.cuidado { border-left-color: var(--bad); background: var(--bad-wash); color: var(--bad); }
+  .nota.cuidado strong { color: var(--bad); }
+
+  /* O caminho da conta dela: separado de propósito, para não se misturar com
+     os passos de instalação nova. */
+  .outro {
+    display: flex; flex-direction: column; gap: 14px;
+    border: 2px solid var(--bad); border-radius: 14px; padding: 20px;
+    background: var(--card);
+  }
+  .outro .eyebrow { color: var(--bad); }
+  .outro ol {
+    margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 8px;
+    font-size: 14.5px; color: var(--ink-2);
+  }
+  .outro ol::marker { color: var(--bad); }
+
+  footer {
+    font-size: 13px; color: var(--muted);
+    border-top: 1px solid var(--line); padding-top: 16px;
+  }
+</style>
+
+<div class="wrap">
+
+  <div class="top">
+    <div class="eyebrow">Apps Script · instalação nova</div>
+    <h1>Instalar o Financeiro</h1>
+    <p class="lead">Um botão de copiar por arquivo. Instale este app <strong>antes</strong> do prontuário e na <strong>mesma conta Google</strong> — é esta planilha que o prontuário vai procurar para lançar as receitas.</p>
+  </div>
+
+  <div class="barra">
+    <div class="barra-trilho"><div class="barra-cheio" id="cheio"></div></div>
+    <span class="barra-txt" id="progresso">0 de 9</span>
+    <button type="button" id="zerar">Zerar</button>
+  </div>
+
+  <div class="nota cuidado">
+    <strong>Se o financeiro já existe nessa conta, não siga estes passos.</strong>
+    <span>É o caso da conta da Beatriz. Criar projeto novo lá cria uma segunda planilha e o histórico dela fica de fora. O caminho certo está no fim desta página.</span>
+  </div>
+
+  <div class="passos" id="passos">
+
+    <div class="passo" data-passo="1">
+      <button class="passo-n" type="button" aria-pressed="false" aria-label="Marcar passo 1">1</button>
+      <div class="corpo">
+        <h2>Criar o projeto</h2>
+        <p>Abra <strong>script.google.com</strong> e clique em <strong>Novo projeto</strong>.</p>
+      </div>
+    </div>
+
+    <div class="passo" data-passo="2">
+      <button class="passo-n" type="button" aria-pressed="false" aria-label="Marcar passo 2">2</button>
+      <div class="corpo">
+        <h2>Renomear o projeto</h2>
+        <p>Clique em "Projeto sem título", no topo, e troque para <code>Consultório — Receitas e Despesas</code>.</p>
+        <p class="small">A planilha nasce com o nome do projeto, e o prontuário procura a planilha por esse nome exato. Nome diferente, e os dois apps não se encontram.</p>
+      </div>
+    </div>
+
+    <div class="passo" data-passo="3">
+      <button class="passo-n" type="button" aria-pressed="false" aria-label="Marcar passo 3">3</button>
+      <div class="corpo">
+        <h2>Colar o código do servidor</h2>
+        <p>O arquivo <code>Código.gs</code> já vem aberto. Dentro dele: <strong>Ctrl+A</strong>, <strong>Delete</strong>, <strong>Ctrl+V</strong>.</p>
+        <div class="arquivos">
+          <div class="arq" data-arq="Code.gs">
+            <div class="arq-nome">Código.gs</div>
+            <div class="arq-meta">647 linhas · começa com <b>/**</b></div>
+            <button class="copiar" type="button" disabled>Carregando</button>
+          </div>
+        </div>
+        <p class="small">É a versão com o <code>nextRow_</code>, que faz a aba Lançamentos crescer em vez de quebrar no lançamento 1000. Com o prontuário gravando lá também, esse limite chegaria mais cedo. E é a versão que nunca troca a planilha por uma vazia: se o Google falhar ao abrir, o app avisa "Não consegui abrir a planilha agora" em vez de criar outra em silêncio.</p>
+      </div>
+    </div>
+
+    <div class="passo" data-passo="4">
+      <button class="passo-n" type="button" aria-pressed="false" aria-label="Marcar passo 4">4</button>
+      <div class="corpo">
+        <h2>Criar os quatro arquivos HTML</h2>
+        <p>No <strong>+</strong> ao lado de "Arquivos", escolha <strong>HTML</strong> e crie cada um com o nome exato abaixo — digite só o nome, o editor acrescenta o <code>.html</code>. Apague o conteúdo padrão antes de colar.</p>
+        <div class="arquivos">
+          <div class="arq" data-arq="Index.html">
+            <div class="arq-nome">Index</div>
+            <div class="arq-meta">161 linhas · começa com <b>&lt;!DOCTYPE html&gt;</b></div>
+            <button class="copiar" type="button" disabled>Carregando</button>
+          </div>
+          <div class="arq" data-arq="Stylesheet.html">
+            <div class="arq-nome">Stylesheet</div>
+            <div class="arq-meta">618 linhas · começa com <b>&lt;style&gt;</b></div>
+            <button class="copiar" type="button" disabled>Carregando</button>
+          </div>
+          <div class="arq" data-arq="JavaScript.html">
+            <div class="arq-nome">JavaScript</div>
+            <div class="arq-meta">881 linhas · começa com <b>&lt;script&gt;</b></div>
+            <button class="copiar" type="button" disabled>Carregando</button>
+          </div>
+          <div class="arq" data-arq="Logo.html">
+            <div class="arq-nome">Logo</div>
+            <div class="arq-meta">23 linhas · começa com <b>&lt;style&gt;</b></div>
+            <button class="copiar" type="button" disabled>Carregando</button>
+          </div>
+        </div>
+        <div class="nota">
+          <strong>Confira a primeira linha de cada um depois de colar.</strong>
+          <span><code>Stylesheet</code> e <code>Logo</code> começam os dois com <code>&lt;style&gt;</code> — são os que mais se confundem. O <code>Logo</code> tem 23 linhas; o <code>Stylesheet</code>, 618.</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="passo" data-passo="5">
+      <button class="passo-n" type="button" aria-pressed="false" aria-label="Marcar passo 5">5</button>
+      <div class="corpo">
+        <h2>Salvar</h2>
+        <p><strong>Ctrl+S</strong>.</p>
+      </div>
+    </div>
+
+    <div class="passo" data-passo="6">
+      <button class="passo-n" type="button" aria-pressed="false" aria-label="Marcar passo 6">6</button>
+      <div class="corpo">
+        <h2>Acertar o fuso horário</h2>
+        <p>Engrenagem à esquerda (<strong>Configurações do projeto</strong>) → <strong>Fuso horário</strong> → <strong>(GMT-03:00) São Paulo</strong>.</p>
+        <div class="nota cuidado">
+          <strong>Antes de rodar o setup, não depois.</strong>
+          <span>A planilha nasce no fuso do projeto, e é ela que guarda a data de cada lançamento. Acertando depois, ela já teria nascido errada — e o <code>setup</code> do prontuário acusa isso no log, porque os dois apps precisam estar no mesmo fuso.</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="passo" data-passo="7">
+      <button class="passo-n" type="button" aria-pressed="false" aria-label="Marcar passo 7">7</button>
+      <div class="corpo">
+        <h2>Rodar o <code>setup</code></h2>
+        <p>No seletor de função, escolha <code>setup</code> e clique em <strong>Executar</strong>. O Google pede autorização: <strong>Revisar permissões → sua conta → Avançado → Acessar Consultório (não seguro) → Permitir</strong>.</p>
+        <p>No registro de execução tem de aparecer uma linha só:</p>
+        <ul><li><code>Planilha pronta: https://docs.google.com/...</code></li></ul>
+        <p class="small">Abra esse link e confira que a planilha nasceu com as abas <code>Lançamentos</code> e <code>Categorias</code>, e que o nome dela é <code>Consultório — Receitas e Despesas</code>.</p>
+      </div>
+    </div>
+
+    <div class="passo" data-passo="8">
+      <button class="passo-n" type="button" aria-pressed="false" aria-label="Marcar passo 8">8</button>
+      <div class="corpo">
+        <h2>Publicar o app</h2>
+        <p><strong>Implantar → Nova implantação</strong> → engrenagem → <strong>App da Web</strong>. Executar como <strong>Eu</strong>, acesso <strong>Somente eu</strong>. Copie a URL do app da Web.</p>
+      </div>
+    </div>
+
+    <div class="passo" data-passo="9">
+      <button class="passo-n" type="button" aria-pressed="false" aria-label="Marcar passo 9">9</button>
+      <div class="corpo">
+        <h2>Pôr na tela de início</h2>
+        <p>Abra a URL no <strong>Chrome</strong> (Android) ou <strong>Safari</strong> (iPhone) e use <strong>Adicionar à tela de início</strong>.</p>
+        <p class="small">Feito isto, siga para a instalação do prontuário.</p>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="outro">
+    <div class="eyebrow">O caso da conta da Beatriz</div>
+    <h3>Quando o financeiro já existe</h3>
+    <p>Lá o app já está instalado e a planilha já tem o histórico dela. <strong>Não crie projeto novo.</strong> O <code>setup</code> de um projeto novo não procura a planilha existente — ele cria outra com o mesmo nome, e o prontuário, que acha a planilha pelo nome, pode acabar gravando na vazia.</p>
+    <p>O que fazer lá são três passos, no projeto do financeiro que <strong>já existe</strong>:</p>
+    <ol>
+      <li>Abra o <code>Código.gs</code> dele, <strong>Ctrl+A</strong>, <strong>Delete</strong>, e cole o novo com o botão abaixo. Só o <code>Código.gs</code> mudou — os quatro HTML continuam iguais.</li>
+      <li><strong>Ctrl+S</strong>.</li>
+      <li><strong>Implantar → Gerenciar implantações → lápis → Nova versão → Implantar.</strong> Não pede permissão nova.</li>
+    </ol>
+    <div class="arquivos">
+      <div class="arq" data-arq="Code.gs">
+        <div class="arq-nome">Código.gs</div>
+        <div class="arq-meta">647 linhas · começa com <b>/**</b></div>
+        <button class="copiar" type="button" disabled>Carregando</button>
+      </div>
+    </div>
+    <p class="small">Se por acidente já existir uma planilha duplicada na conta dela, apague a vazia antes de instalar o prontuário — e confira no log do <code>setup</code> do prontuário qual planilha ele encontrou.</p>
+  </div>
+
+  <footer>Instalação do app de receitas e despesas · código de 29 de novembro de 2026</footer>
+</div>
+
+<script>
+  (function () {
+    'use strict';
+
+    /* Os códigos são publicados ao lado desta página e buscados por fetch, em
+       vez de embutidos: embutir tornaria o HTML ilegível para quem mexer nela
+       depois. */
+    var ARQUIVOS = {
+      'Code.gs':         { url: 'src/Code.gs',         inicio: '/**' },
+      'Index.html':      { url: 'src/Index.html',      inicio: '<!DOCTYPE html>' },
+      'Stylesheet.html': { url: 'src/Stylesheet.html', inicio: '<style>' },
+      'JavaScript.html': { url: 'src/JavaScript.html', inicio: '<script>' },
+      'Logo.html':       { url: 'src/Logo.html',       inicio: '<style>' }
+    };
+
+    var CHAVE = 'instalar-financeiro-v1';
+    var conteudo = {};
+
+    function lerFeitos() {
+      try {
+        var cru = window.localStorage.getItem(CHAVE);
+        return cru ? JSON.parse(cru) : {};
+      } catch (e) { return {}; }
+    }
+    function gravarFeitos(f) {
+      try { window.localStorage.setItem(CHAVE, JSON.stringify(f)); } catch (e) { /* segue */ }
+    }
+
+    var feitos = lerFeitos();
+    var passos = Array.prototype.slice.call(document.querySelectorAll('.passo'));
+
+    function pintar() {
+      var n = 0;
+      passos.forEach(function (passo) {
+        var id = passo.getAttribute('data-passo');
+        var on = !!feitos[id];
+        if (on) n++;
+        passo.classList.toggle('feito', on);
+        passo.querySelector('.passo-n').setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+      document.getElementById('progresso').textContent = n + ' de ' + passos.length;
+      document.getElementById('cheio').style.width =
+        Math.round((n / passos.length) * 100) + '%';
+    }
+
+    passos.forEach(function (passo) {
+      passo.querySelector('.passo-n').addEventListener('click', function () {
+        var id = passo.getAttribute('data-passo');
+        if (feitos[id]) delete feitos[id]; else feitos[id] = 1;
+        gravarFeitos(feitos);
+        pintar();
+      });
+    });
+
+    document.getElementById('zerar').addEventListener('click', function () {
+      feitos = {};
+      gravarFeitos(feitos);
+      pintar();
+    });
+
+    pintar();
+
+    /* O Código.gs aparece em dois lugares (instalação nova e atualização), por
+       isso tudo aqui percorre TODAS as linhas, e não a primeira de cada nome. */
+    function linhasDe(nome) {
+      return Array.prototype.slice.call(
+        document.querySelectorAll('.arq[data-arq="' + nome + '"]'));
+    }
+
+    function caixaManual(linha, texto) {
+      var box = linha.querySelector('.manual');
+      if (!box) {
+        box = document.createElement('div');
+        box.className = 'manual';
+        var p = document.createElement('div');
+        p.className = 'arq-meta';
+        p.textContent = 'O navegador não deixou copiar sozinho. O texto está selecionado — aperte Ctrl+C.';
+        var ta = document.createElement('textarea');
+        ta.setAttribute('aria-label', 'Código para copiar à mão');
+        box.appendChild(p);
+        box.appendChild(ta);
+        linha.appendChild(box);
+      }
+      var area = box.querySelector('textarea');
+      area.value = texto;
+      box.classList.add('on');
+      area.focus();
+      area.select();
+    }
+
+    Object.keys(ARQUIVOS).forEach(function (nome) {
+      var info = ARQUIVOS[nome];
+      var linhas = linhasDe(nome);
+
+      /* Carregado de antemão para o clique poder escrever na área de
+         transferência de forma síncrona: depois de um await, o Safari já não
+         considera o toque como gesto do usuário e recusa a escrita. */
+      fetch(info.url)
+        .then(function (r) {
+          if (!r.ok) throw new Error('HTTP ' + r.status);
+          return r.text();
+        })
+        .then(function (texto) {
+          // Confere que veio o arquivo certo e inteiro, não um pedaço.
+          if (texto.indexOf(info.inicio) !== 0) throw new Error('começo inesperado');
+          conteudo[nome] = texto;
+          linhas.forEach(function (linha) {
+            var botao = linha.querySelector('.copiar');
+            botao.disabled = false;
+            botao.textContent = 'Copiar';
+            linha.classList.add('pronto');
+          });
+        })
+        .catch(function (e) {
+          linhas.forEach(function (linha) {
+            var botao = linha.querySelector('.copiar');
+            botao.textContent = 'Não carregou';
+            botao.disabled = true;
+            var aviso = document.createElement('div');
+            aviso.className = 'arq-meta';
+            aviso.style.color = 'var(--bad)';
+            aviso.textContent = 'Não consegui carregar este arquivo (' + e.message +
+              '). Copie direto do arquivo na pasta do projeto.';
+            linha.appendChild(aviso);
+          });
+        });
+
+      linhas.forEach(function (linha) {
+        var botao = linha.querySelector('.copiar');
+        botao.addEventListener('click', function () {
+          var texto = conteudo[nome];
+          if (!texto) return;
+
+          function deuCerto() {
+            botao.textContent = 'Copiado ✓';
+            botao.classList.add('ok');
+            var box = linha.querySelector('.manual');
+            if (box) box.classList.remove('on');
+            window.setTimeout(function () {
+              botao.textContent = 'Copiar';
+              botao.classList.remove('ok');
+            }, 2400);
+          }
+
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(texto).then(deuCerto, function () {
+              caixaManual(linha, texto);
+            });
+          } else {
+            caixaManual(linha, texto);
+          }
+        });
+      });
+    });
+  })();
+</script>
+

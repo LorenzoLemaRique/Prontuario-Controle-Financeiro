@@ -1,0 +1,2027 @@
+<script>
+(function () {
+  'use strict';
+
+  var MONTHS = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho',
+                'Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+  var WEEKDAYS = ['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'];
+
+  var fmtFull = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+
+  /* Notação FDI. Cada arcada é mostrada do fundo de um lado ao fundo do outro,
+     que é como a boca aparece para quem está olhando o paciente. */
+  var DENTES = {
+    adulto: {
+      cima:  [[18,17,16,15,14,13,12,11], [21,22,23,24,25,26,27,28]],
+      baixo: [[48,47,46,45,44,43,42,41], [31,32,33,34,35,36,37,38]]
+    },
+    crianca: {
+      cima:  [[55,54,53,52,51], [61,62,63,64,65]],
+      baixo: [[85,84,83,82,81], [71,72,73,74,75]]
+    }
+  };
+
+  var state = {
+    boot: null,
+    pacientes: [],
+    procedimentos: [],
+    formas: [],
+    agenda: [],
+    lembretes: [],          // quem precisa de lembrete, com a mensagem pronta
+    lembretePreparado: false,
+    diaCarga: null,         // 'yyyy-mm-dd' do aparelho quando os dados vieram
+
+    dia: null,              // 'yyyy-mm-dd' do dia aberto na agenda
+    busca: '',
+
+    pacienteId: null,       // ficha aberta
+    ficha: null,
+    fichaPacienteId: null,  // de quem é a ficha que está em memória
+    fotoMomento: 'Antes',
+    miniaturas: {},         // id da foto → data URL, para não buscar de novo
+
+    editandoId: null,       // paciente em edição no formulário
+    pfOrigem: null,
+
+    atend: {
+      denticao: 'adulto',
+      dentes: {},
+      procedimento: null,
+      forma: null,
+      agendaId: null,
+      id: null,             // nasce ao abrir a tela, igual em toda tentativa
+      valorAuto: false      // o valor no campo veio da tabela de preços?
+    },
+
+    horario: {
+      pacienteId: null,
+      procedimento: null,
+      escolhaAutomatica: false,  // o app escolheu sozinho (nome único)
+      novoNome: null,       // cadastrando na hora, direto do formulário
+      novoOrigem: null
+    },
+    lastAtend: null,
+    salvando: false
+  };
+
+  var $ = function (id) { return document.getElementById(id); };
+
+  /* ============================================================
+     Utilidades
+     ============================================================ */
+
+  /* Campo vazio é zero de verdade (atendimento sem cobrar). Texto que não dá
+     número devolve NaN, e quem chama avisa: devolver 0 aqui fazia o
+     atendimento salvar sem receita, em silêncio, e o mês fechava faltando
+     dinheiro sem ninguém saber por quê. */
+  function parseMoney(raw) {
+    var s = String(raw || '').trim().replace(/R\$/g, '').replace(/\s/g, '');
+    if (!s) return 0;
+    if (s.indexOf(',') > -1) {
+      s = s.replace(/\./g, '').replace(',', '.');
+    } else if (/^\d{1,3}(\.\d{3})+$/.test(s)) {
+      s = s.replace(/\./g, '');   // "1.250" = mil duzentos e cinquenta
+    }
+    var n = Number(s);
+    return isFinite(n) ? n : NaN;
+  }
+
+  function money(v) { return fmtFull.format(v || 0); }
+
+  function todayISO() {
+    var d = new Date();
+    return d.getFullYear() + '-' +
+           String(d.getMonth() + 1).padStart(2, '0') + '-' +
+           String(d.getDate()).padStart(2, '0');
+  }
+
+  function isoToLocal(iso) {
+    var p = String(iso).split('-');
+    return new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
+  }
+
+  function shiftDay(iso, days) {
+    var d = isoToLocal(iso);
+    d.setDate(d.getDate() + days);
+    return d.getFullYear() + '-' +
+           String(d.getMonth() + 1).padStart(2, '0') + '-' +
+           String(d.getDate()).padStart(2, '0');
+  }
+
+  function dayLabel(iso) {
+    var hoje = todayISO();
+    var d = isoToLocal(iso);
+    var base = WEEKDAYS[d.getDay()] + ', ' + d.getDate() + ' de ' + MONTHS[d.getMonth()].toLowerCase();
+    if (iso === hoje) return 'Hoje — ' + base;
+    if (iso === shiftDay(hoje, 1)) return 'Amanhã — ' + base;
+    if (iso === shiftDay(hoje, -1)) return 'Ontem — ' + base;
+    return base;
+  }
+
+  function dateShort(iso) {
+    if (!iso) return '';
+    var p = iso.split('-');
+    return p[2] + '/' + p[1] + '/' + p[0];
+  }
+
+  function idade(nascimento) {
+    if (!nascimento) return '';
+    var n = isoToLocal(nascimento);
+    var hoje = new Date();
+    var anos = hoje.getFullYear() - n.getFullYear();
+    var m = hoje.getMonth() - n.getMonth();
+    if (m < 0 || (m === 0 && hoje.getDate() < n.getDate())) anos--;
+    return anos >= 0 ? anos + ' anos' : '';
+  }
+
+  function esc(str) {
+    return String(str == null ? '' : str)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+
+  var toastTimer;
+  function showToast(msg) {
+    var el = $('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.classList.remove('show'); }, 2600);
+  }
+
+  function errMsg(err) {
+    return (err && err.message) ? err.message : 'tente de novo';
+  }
+
+  function pacienteById(id) {
+    for (var i = 0; i < state.pacientes.length; i++) {
+      if (state.pacientes[i].id === id) return state.pacientes[i];
+    }
+    return null;
+  }
+
+  /* ============================================================
+     Navegação
+     ============================================================ */
+
+  /* Ficha, atendimento e cadastro são telas de dentro de "Pacientes": a aba
+     continua acesa lá, para ela nunca ficar sem saber onde está. */
+  var TAB_DE = {
+    'view-hoje': 'view-hoje',
+    'view-pacientes': 'view-pacientes',
+    'view-ficha': 'view-pacientes',
+    'view-atendimento': 'view-pacientes',
+    'view-paciente-form': 'view-pacientes'
+  };
+
+  function showView(viewId) {
+    var views = document.querySelectorAll('.view');
+    for (var i = 0; i < views.length; i++) views[i].classList.remove('active');
+    $(viewId).classList.add('active');
+
+    var tab = TAB_DE[viewId] || viewId;
+    var btns = document.querySelectorAll('nav.tabbar button');
+    for (var j = 0; j < btns.length; j++) {
+      btns[j].classList.toggle('active', btns[j].dataset.view === tab);
+    }
+    window.scrollTo(0, 0);
+  }
+
+  $('tab-hoje').addEventListener('click', function () {
+    showView('view-hoje');
+    conferirDia();
+    renderAgenda();
+  });
+  $('tab-pacientes').addEventListener('click', function () {
+    showView('view-pacientes');
+    renderPacientes();
+  });
+
+  Array.prototype.forEach.call(document.querySelectorAll('.back-btn'), function (btn) {
+    btn.addEventListener('click', function () {
+      var target = btn.dataset.back;
+      if (target === 'view-ficha' && !state.pacienteId) target = 'view-pacientes';
+      showView(target);
+      if (target === 'view-pacientes') renderPacientes();
+      if (target === 'view-hoje') renderAgenda();
+    });
+  });
+
+  /* ============================================================
+     Pills reutilizáveis
+     ============================================================ */
+
+  function renderPills(containerId, items, selected, onSelect) {
+    var box = $(containerId);
+    box.innerHTML = '';
+    items.forEach(function (item) {
+      var nome = typeof item === 'string' ? item : item.nome;
+      var pill = document.createElement('button');
+      pill.type = 'button';
+      pill.className = 'pill' + (nome === selected ? ' active' : '');
+      pill.textContent = nome;
+      pill.addEventListener('click', function () { onSelect(nome); });
+      box.appendChild(pill);
+    });
+  }
+
+  /* ============================================================
+     Odontograma
+     ============================================================ */
+
+  /**
+   * Desenha a boca. `opts.selecionados` pinta de dourado, `opts.historico`
+   * põe o ponto embaixo do número, `opts.onTap` recebe o dente tocado.
+   */
+  function renderOdonto(containerId, denticao, opts) {
+    var box = $(containerId);
+    var conf = DENTES[denticao] || DENTES.adulto;
+    var selecionados = opts.selecionados || {};
+    var historico = opts.historico || {};
+
+    box.innerHTML = '';
+
+    var odonto = document.createElement('div');
+    odonto.className = 'odonto';
+
+    ['cima', 'baixo'].forEach(function (arcadaNome) {
+      var arcada = document.createElement('div');
+      arcada.className = 'odonto-arcada ' + arcadaNome;
+
+      conf[arcadaNome].forEach(function (quadrante) {
+        var quad = document.createElement('div');
+        quad.className = 'odonto-quad';
+
+        quadrante.forEach(function (num) {
+          var t = String(num);
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'tooth' +
+            (selecionados[t] ? ' sel' : '') +
+            (historico[t] ? ' hist' : '');
+          btn.dataset.dente = t;
+
+          var hist = historico[t]
+            ? ' — ' + historico[t] + (historico[t] > 1 ? ' atendimentos' : ' atendimento')
+            : '';
+          btn.setAttribute('aria-label', 'Dente ' + t + hist);
+          btn.setAttribute('aria-pressed', selecionados[t] ? 'true' : 'false');
+
+          var label = document.createElement('span');
+          label.textContent = t;
+          var dot = document.createElement('span');
+          dot.className = 'dot';
+
+          btn.appendChild(label);
+          btn.appendChild(dot);
+          btn.addEventListener('click', function () { opts.onTap(t); });
+          quad.appendChild(btn);
+        });
+
+        arcada.appendChild(quad);
+      });
+
+      odonto.appendChild(arcada);
+
+      if (arcadaNome === 'cima') {
+        var eixo = document.createElement('div');
+        eixo.className = 'odonto-eixo';
+        eixo.innerHTML = '<span>direita</span><span>esquerda</span>';
+        odonto.appendChild(eixo);
+      }
+    });
+
+    box.appendChild(odonto);
+  }
+
+  /* ============================================================
+     Carga inicial
+     ============================================================ */
+
+  function boot() {
+    google.script.run
+      .withSuccessHandler(function (data) {
+        state.boot = data;
+        // Do aparelho, e não data.hoje: é contra todayISO() que conferirDia()
+        // compara, e os dois relógios podem discordar perto da meia-noite.
+        state.diaCarga = todayISO();
+        state.pacientes = data.pacientes || [];
+        state.procedimentos = data.procedimentos || [];
+        state.formas = data.formas || [];
+        state.agenda = data.agenda || [];
+        state.lembretes = data.lembretes || [];
+        state.lembretePreparado = !!data.lembretePreparado;
+        state.dia = data.hoje || todayISO();
+        state.atend.forma = data.formaPadrao || (state.formas[0] || '');
+        state.pfOrigem = (data.origens && data.origens[0]) || 'Consultório próprio';
+
+        if (data.sheetUrl) {
+          var link = $('sheet-link');
+          link.href = data.sheetUrl;
+          link.hidden = false;
+        }
+
+        $('day-input').value = state.dia;
+        $('h-data').value = state.dia;
+        $('atend-data').value = data.hoje || todayISO();
+
+        renderAgenda();
+        renderLembretes();
+        renderPacientes();
+        renderOrigemPills();
+
+        if (!data.financeiroLigado) {
+          var aviso = $('atend-fin-aviso');
+          aviso.className = 'export-result error';
+          aviso.textContent = 'A planilha do financeiro não foi encontrada, ' +
+            'então as receitas não vão ser lançadas lá. O atendimento é salvo ' +
+            'normalmente. Para resolver, rode a função setup() no editor.';
+          aviso.hidden = false;
+        }
+      })
+      .withFailureHandler(function (err) {
+        $('agenda-list').innerHTML =
+          '<div class="empty-state">Não consegui carregar: ' + esc(errMsg(err)) + '</div>';
+      })
+      .getBootstrap();
+  }
+
+  /* ============================================================
+     Virada do dia
+
+     O iPad guarda a página aberta de um dia para o outro. Sem isto, de manhã
+     ela veria a agenda e os lembretes calculados ontem — as consultas de
+     amanhã não apareciam no cartão e nenhum lembrete saía — e o atendimento
+     entrava com a data de ontem, o que no dia 1º joga a receita no mês
+     anterior. Confere ao voltar para a tela e onde a data importa.
+     ============================================================ */
+
+  function conferirDia() {
+    if (!state.boot || !state.diaCarga) return;   // ainda carregando
+    var hoje = todayISO();
+    if (hoje === state.diaCarga) return;
+
+    var antes = state.diaCarga;
+    state.diaCarga = hoje;
+    state.boot.hoje = hoje;            // abrirAtendimento lê a data daqui
+
+    // Só anda com a agenda se ela estava no dia da carga: um dia que ela
+    // escolheu de propósito fica onde está.
+    if (state.dia === antes) {
+      state.dia = hoje;
+      $('day-input').value = hoje;
+    }
+    renderAgenda();
+    recarregarAgenda();                // traz os lembretes de hoje junto
+  }
+
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible') conferirDia();
+  });
+  // Volta pelo cache de página do Safari: nem sempre dispara o de cima.
+  window.addEventListener('pageshow', conferirDia);
+
+  /** Põe o paciente na lista em memória, ordenada, e devolve o registro. */
+  function registrarPacienteLocal(p) {
+    state.pacientes.push(p);
+    state.pacientes.sort(function (a, b) { return a.nome.localeCompare(b.nome, 'pt-BR'); });
+    return p;
+  }
+
+  /* ============================================================
+     Agenda
+     ============================================================ */
+
+  $('day-prev').addEventListener('click', function () {
+    state.dia = shiftDay(state.dia, -1);
+    $('day-input').value = state.dia;
+    renderAgenda();
+  });
+  $('day-next').addEventListener('click', function () {
+    state.dia = shiftDay(state.dia, 1);
+    $('day-input').value = state.dia;
+    renderAgenda();
+  });
+  $('day-input').addEventListener('change', function () {
+    if (this.value) { state.dia = this.value; renderAgenda(); }
+  });
+  $('btn-hoje-volta').addEventListener('click', function () {
+    state.dia = todayISO();
+    $('day-input').value = state.dia;
+    renderAgenda();
+  });
+
+  /* "Lembrete pendente" só onde um lembrete ainda vai sair. Antes bastava o
+     lembrete preparado estar ligado (e ele nasce ligado): o rótulo aparecia
+     em horário atendido, cancelado, de ontem e de semana que vem.
+
+     Com o robô ligado, ele manda sozinho para todo horário futuro que ainda
+     não recebeu, então futuro e marcado basta. Só com o preparado, quem
+     manda é ela pelo cartão, então vale a mesma lista do cartão. */
+  function lembretePendente(h) {
+    if (h.status === 'Cancelado' || h.status === 'Atendido') return false;
+
+    if (state.boot && state.boot.whatsappAtivo) {
+      var p = String(h.data || '').split('-');
+      var hm = String(h.hora || '').split(':');
+      var quando = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]),
+                            Number(hm[0]), Number(hm[1]));
+      // Hora ilegível dá data inválida, e a comparação sai falsa.
+      return quando.getTime() > new Date().getTime();
+    }
+
+    if (state.lembretePreparado) {
+      var itens = state.lembretes || [];
+      for (var i = 0; i < itens.length; i++) {
+        if (itens[i].id === h.id) return !itens[i].enviado;
+      }
+    }
+    return false;
+  }
+
+  function renderAgenda() {
+    $('day-label').textContent = dayLabel(state.dia);
+    $('btn-hoje-volta').hidden = (state.dia === todayISO());
+
+    var box = $('agenda-list');
+    var doDia = state.agenda.filter(function (h) { return h.data === state.dia; });
+
+    if (!doDia.length) {
+      box.innerHTML = '<div class="empty-state">Nenhum horário neste dia.</div>';
+      return;
+    }
+
+    var list = document.createElement('div');
+    list.className = 'row-list';
+
+    doDia.forEach(function (h) {
+      var row = document.createElement('div');
+      row.className = 'lrow' +
+        (h.status === 'Cancelado' ? ' is-cancelado' : '') +
+        (h.status === 'Atendido' ? ' is-atendido' : '');
+
+      var hora = document.createElement('div');
+      hora.className = 'hora-chip';
+      hora.textContent = h.hora;
+
+      var main = document.createElement('div');
+      main.className = 'lrow-main';
+
+      var titulo = document.createElement('div');
+      titulo.className = 'lrow-title';
+      // Nome do cadastro atual: se ela corrigir o nome, a agenda acompanha.
+      var cadastrado = pacienteById(h.pacienteId);
+      titulo.textContent = cadastrado ? cadastrado.nome : h.paciente;
+
+      var meta = document.createElement('div');
+      meta.className = 'lrow-meta';
+      var partes = [];
+      if (h.procedimento) partes.push(h.procedimento);
+      // "Lembrete enviado", nunca "confirmado": a coluna guarda a hora em que
+      // a mensagem saiu, não uma resposta do paciente.
+      if (h.confirmacao) {
+        partes.push(h.confirmacao.indexOf('erro') === 0 || h.confirmacao === 'sem telefone'
+          ? 'lembrete: ' + h.confirmacao
+          : 'lembrete enviado ' + h.confirmacao);
+      } else if (lembretePendente(h)) {
+        partes.push('lembrete pendente');
+      }
+      meta.textContent = partes.join(' · ') || '—';
+
+      main.appendChild(titulo);
+      main.appendChild(meta);
+
+      var actions = document.createElement('div');
+      actions.className = 'row-actions';
+
+      if (h.status === 'Atendido') {
+        var tag = document.createElement('span');
+        tag.className = 'status-tag done';
+        tag.textContent = 'atendido';
+        actions.appendChild(tag);
+      } else if (h.status !== 'Cancelado') {
+        var bAtender = document.createElement('button');
+        bAtender.type = 'button';
+        bAtender.className = 'icon-btn';
+        bAtender.textContent = 'atender';
+        bAtender.addEventListener('click', function () {
+          state.atend.agendaId = h.id;
+          abrirAtendimento(h.pacienteId, h.procedimento);
+        });
+        actions.appendChild(bAtender);
+      }
+
+      var bDel = document.createElement('button');
+      bDel.type = 'button';
+      bDel.className = 'icon-btn danger';
+      bDel.textContent = '✕';
+      bDel.setAttribute('aria-label', 'Apagar horário');
+      bDel.addEventListener('click', function () {
+        if (!window.confirm('Apagar o horário de ' + h.paciente + ' às ' + h.hora + '?')) return;
+        google.script.run
+          .withSuccessHandler(function () {
+            state.agenda = state.agenda.filter(function (x) { return x.id !== h.id; });
+            state.lembretes = state.lembretes.filter(function (x) { return x.id !== h.id; });
+            renderAgenda();
+            renderLembretes();
+            showToast('Horário apagado.');
+          })
+          .withFailureHandler(function (err) { showToast('Não deu: ' + errMsg(err)); })
+          .deleteAgendamento(h.id);
+      });
+      actions.appendChild(bDel);
+
+      row.appendChild(hora);
+      row.appendChild(main);
+      row.appendChild(actions);
+      list.appendChild(row);
+    });
+
+    box.innerHTML = '';
+    box.appendChild(list);
+  }
+
+  /* ---------- Formulário de horário ---------- */
+
+  $('btn-novo-horario').addEventListener('click', function () {
+    var form = $('form-horario');
+    form.hidden = !form.hidden;
+    if (!form.hidden) {
+      $('h-data').value = state.dia;
+      state.horario = {
+        pacienteId: null,
+        escolhaAutomatica: false,
+        procedimento: null,
+        novoNome: null,
+        novoOrigem: (state.boot && state.boot.origens && state.boot.origens[0]) ||
+                    'Consultório próprio'
+      };
+      $('h-paciente').value = '';
+      $('h-novo-tel').value = '';
+      $('h-novo').hidden = true;
+      renderBuscaPaciente();
+      renderHorarioProc();
+      form.scrollIntoView({ block: 'nearest' });
+    }
+  });
+
+  /* Tocar de novo no procedimento já marcado desmarca: ele é opcional aqui. */
+  function renderHorarioProc() {
+    renderPills('h-proc-pills', state.procedimentos, state.horario.procedimento,
+      function (nome) {
+        state.horario.procedimento = (state.horario.procedimento === nome) ? null : nome;
+        renderHorarioProc();
+      });
+  }
+
+  $('btn-cancelar-horario').addEventListener('click', function () {
+    $('form-horario').hidden = true;
+  });
+
+  /**
+   * Busca do paciente no formulário de horário.
+   *
+   * Ela está respondendo o paciente no WhatsApp e quer marcar em segundos.
+   * Então: digita o nome, toca em quem apareceu — e se for paciente novo,
+   * cadastra ali mesmo, sem sair para a aba Pacientes.
+   *
+   * Homônimos: com duas "Maria Silva", o nome sozinho não diz quem é, e
+   * escolher errado manda o horário para a ficha errada e o lembrete para o
+   * telefone de outra pessoa. Por isso o app só escolhe sozinho quando há um
+   * único paciente com aquele nome. Com dois ou mais, lista todos com o
+   * telefone ao lado e espera o toque dela.
+   */
+  function renderBuscaPaciente() {
+    var campo = $('h-paciente');
+    var termo = campo.value.trim();
+    var box = $('h-sugestoes');
+    var hint = $('h-paciente-hint');
+    box.innerHTML = '';
+
+    // Já escolhido e o campo mostra o nome dele: nada a sugerir.
+    var escolhido = state.horario.pacienteId && pacienteById(state.horario.pacienteId);
+    if (escolhido && escolhido.nome === termo) {
+      $('h-novo').hidden = true;
+      hint.textContent = recadoEscolhido(escolhido);
+      if (state.horario.escolhaAutomatica) box.appendChild(botaoOutraPessoa(termo));
+      return;
+    }
+
+    // Mudou o texto depois de escolher: a escolha anterior não vale mais.
+    state.horario.pacienteId = null;
+    state.horario.escolhaAutomatica = false;
+
+    if (!termo) {
+      state.horario.novoNome = null;
+      $('h-novo').hidden = true;
+      hint.textContent = '';
+      return;
+    }
+
+    // Ela mandou cadastrar exatamente este nome: vale o cadastro, mesmo que já
+    // exista alguém com ele — é assim que se cadastra um homônimo. Sem isto,
+    // a próxima passada escolheria de volta o paciente antigo de mesmo nome.
+    if (state.horario.novoNome === termo) {
+      $('h-novo').hidden = false;
+      hint.textContent = 'Novo paciente: ' + termo +
+        '. O resto da ficha você completa quando ele chegar.';
+      return;
+    }
+    // O cadastro fica aberto só enquanto o nome na tela for exatamente o que
+    // ela mandou cadastrar: nunca se grava um paciente com nome diferente do
+    // que ela está vendo.
+    state.horario.novoNome = null;
+    $('h-novo').hidden = true;
+
+    var t = termo.toLowerCase();
+    var exatos = [];
+    var parecidos = [];
+    state.pacientes.forEach(function (p) {
+      var n = p.nome.toLowerCase();
+      if (n === t) exatos.push(p);
+      else if (n.indexOf(t) > -1) parecidos.push(p);
+    });
+
+    // Um só com esse nome: escolhe sozinho, que é o caso comum e poupa um
+    // toque. Junto vem o atalho para cadastrar outra pessoa com o mesmo nome.
+    if (exatos.length === 1) {
+      escolherPaciente(exatos[0], true);
+      return;
+    }
+
+    // Os de nome igual vêm primeiro e nunca ficam de fora do corte.
+    var lista = exatos.concat(parecidos).slice(0, Math.max(6, exatos.length));
+    var vezes = {};
+    lista.forEach(function (p) {
+      var n = p.nome.toLowerCase();
+      vezes[n] = (vezes[n] || 0) + 1;
+    });
+    lista.forEach(function (p) {
+      var repetido = vezes[p.nome.toLowerCase()] > 1;
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = repetido ? 'sug com-det' : 'sug';
+      b.textContent = p.nome;
+      // O detalhe só aparece em nome repetido: no caso comum, a tela continua
+      // enxuta como ela pediu.
+      if (repetido) {
+        var det = document.createElement('span');
+        det.className = 'sug-det';
+        det.textContent = detalheHomonimo(p);
+        b.appendChild(det);
+      }
+      b.addEventListener('click', function () { escolherPaciente(p); });
+      box.appendChild(b);
+    });
+
+    // Cadastrar é sempre um toque explícito: nunca abre sozinho enquanto
+    // ela digita o nome de alguém que já existe.
+    var podeCadastrar = termo.length >= 3;
+    if (podeCadastrar) {
+      if (exatos.length) {
+        box.appendChild(botaoOutraPessoa(termo));
+      } else {
+        var novo = document.createElement('button');
+        novo.type = 'button';
+        novo.className = 'sug novo';
+        novo.textContent = '+ Cadastrar ' + termo;
+        novo.addEventListener('click', function () { abrirNovoNoHorario(termo); });
+        box.appendChild(novo);
+      }
+    }
+
+    // O recado descreve o que está na tela: não manda cadastrar antes de o
+    // botão de cadastrar existir.
+    if (exatos.length > 1) {
+      hint.textContent = 'Há ' + exatos.length + ' pacientes com esse nome. ' +
+        'Confira pelo telefone e toque no certo.';
+    } else if (lista.length) {
+      hint.textContent = podeCadastrar
+        ? 'Toque no paciente, ou cadastre um novo.'
+        : 'Toque no paciente.';
+    } else {
+      hint.textContent = podeCadastrar
+        ? 'Nenhum paciente com esse nome.'
+        : 'Digite pelo menos três letras.';
+    }
+  }
+
+  /* O que separa dois pacientes de mesmo nome, na ordem em que ajuda: o
+     telefone (é para ele que o lembrete vai), a idade e a origem. */
+  function detalheHomonimo(p) {
+    var partes = [p.telefone || 'sem telefone'];
+    var anos = idade(p.nascimento);
+    if (anos) partes.push(anos);
+    if (p.origem) partes.push(p.origem);
+    return partes.join(' · ');
+  }
+
+  function recadoEscolhido(p) {
+    return p.telefone
+      ? 'Telefone: ' + p.telefone
+      : 'Sem telefone na ficha — o lembrete não vai sair. Dá para completar depois.';
+  }
+
+  /* Cadastrar alguém com um nome que já existe. Aparece junto da escolha
+     automática (o nome bateu com um paciente só, mas quem está chamando pode
+     ser outra pessoa com o mesmo nome) e na lista de homônimos. */
+  function botaoOutraPessoa(nome) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'sug novo';
+    b.textContent = '+ Cadastrar outra pessoa com este nome';
+    b.addEventListener('click', function () { abrirNovoNoHorario(nome); });
+    return b;
+  }
+
+  /* automatico = o app escolheu porque o nome bateu com um paciente só. Aí
+     fica o atalho para cadastrar um homônimo; quando ela mesma tocou no
+     paciente, a escolha é dela e o atalho seria só ruído. */
+  function escolherPaciente(p, automatico) {
+    state.horario.pacienteId = p.id;
+    state.horario.escolhaAutomatica = !!automatico;
+    state.horario.novoNome = null;
+    $('h-paciente').value = p.nome;
+    $('h-novo').hidden = true;
+    $('h-sugestoes').innerHTML = '';
+    $('h-paciente-hint').textContent = recadoEscolhido(p);
+    if (automatico) $('h-sugestoes').appendChild(botaoOutraPessoa(p.nome));
+  }
+
+  function abrirNovoNoHorario(nome) {
+    state.horario.pacienteId = null;
+    state.horario.escolhaAutomatica = false;
+    state.horario.novoNome = nome;
+    if (!state.horario.novoOrigem) {
+      state.horario.novoOrigem = (state.boot && state.boot.origens &&
+                                  state.boot.origens[0]) || 'Consultório próprio';
+    }
+    $('h-novo').hidden = false;
+    $('h-sugestoes').innerHTML = '';
+    $('h-paciente-hint').textContent = 'Novo paciente: ' + nome +
+      '. O resto da ficha você completa quando ele chegar.';
+    renderNovoOrigemPills();
+    $('h-novo-tel').focus();
+  }
+
+  function renderNovoOrigemPills() {
+    var origens = (state.boot && state.boot.origens) || ['Consultório próprio'];
+    renderPills('h-novo-origem-pills', origens, state.horario.novoOrigem, function (nome) {
+      state.horario.novoOrigem = nome;
+      renderNovoOrigemPills();
+    });
+  }
+
+  $('h-paciente').addEventListener('input', renderBuscaPaciente);
+
+  $('btn-salvar-horario').addEventListener('click', function () {
+    var data = $('h-data').value;
+    var hora = $('h-hora').value;
+
+    if (!state.horario.pacienteId && !state.horario.novoNome) {
+      showToast('Escolha o paciente, ou cadastre um novo.');
+      return;
+    }
+    if (!data) { showToast('Escolha o dia.'); return; }
+    if (!hora) { showToast('Informe o horário.'); return; }
+
+    var btn = this;
+    btn.disabled = true;
+    btn.textContent = 'Salvando...';
+
+    function falhou(err) {
+      btn.disabled = false;
+      btn.textContent = 'Salvar horário';
+      showToast('Não deu: ' + errMsg(err));
+    }
+
+    function marcar(pacienteId) {
+      google.script.run
+        .withSuccessHandler(function () {
+          btn.disabled = false;
+          btn.textContent = 'Salvar horário';
+          $('form-horario').hidden = true;
+          state.dia = data;
+          $('day-input').value = data;
+          recarregarAgenda();
+          showToast('Horário marcado.');
+        })
+        .withFailureHandler(falhou)
+        .saveAgendamento({
+          pacienteId: pacienteId,
+          data: data,
+          hora: hora,
+          procedimento: state.horario.procedimento || ''
+        });
+    }
+
+    if (state.horario.pacienteId) {
+      marcar(state.horario.pacienteId);
+      return;
+    }
+
+    // Paciente novo: cadastra e só então marca, para o horário nunca ficar
+    // apontando para uma ficha que não existe.
+    var novo = {
+      nome: state.horario.novoNome,
+      telefone: $('h-novo-tel').value.trim(),
+      origem: state.horario.novoOrigem,
+      nascimento: '',
+      alergias: '',
+      obs: ''
+    };
+
+    google.script.run
+      .withSuccessHandler(function (res) {
+        registrarPacienteLocal({
+          id: res.id, nome: novo.nome, telefone: novo.telefone,
+          nascimento: '', origem: novo.origem, alergias: '', obs: ''
+        });
+        renderPacientes();
+        state.horario.pacienteId = res.id;
+        state.horario.novoNome = null;
+        marcar(res.id);
+      })
+      .withFailureHandler(falhou)
+      .savePaciente(novo);
+  });
+
+  function recarregarAgenda() {
+    google.script.run
+      .withSuccessHandler(function (lista) {
+        state.agenda = lista || [];
+        renderAgenda();
+      })
+      .withFailureHandler(function () { /* mantém a lista antiga */ })
+      .getAgenda();
+    recarregarLembretes();
+  }
+
+  /* ============================================================
+     Lembretes preparados
+
+     O app não envia nada. Ele monta a mensagem e ela toca para abrir o
+     WhatsApp dela já com o texto escrito. Quem envia é ela.
+     ============================================================ */
+
+  function quandoLembrete(iso) {
+    var hoje = todayISO();
+    if (iso === hoje) return 'hoje';
+    if (iso === shiftDay(hoje, 1)) return 'amanhã';
+    return dateShort(iso);
+  }
+
+  function renderLembretes() {
+    var box = $('lembretes');
+    var itens = state.lembretes || [];
+    if (!state.lembretePreparado || !itens.length) {
+      box.hidden = true;
+      return;
+    }
+    box.hidden = false;
+
+    var semTel = 0;
+    itens.forEach(function (it) { if (!it.link) semTel++; });
+    $('lembretes-hint').textContent = (semTel === itens.length)
+      ? 'Sem telefone no cadastro não dá para montar a mensagem.'
+      : 'Toque em enviar: o WhatsApp abre com o texto pronto, você só confirma.';
+
+    var list = $('lembretes-list');
+    list.innerHTML = '';
+    itens.forEach(function (it) { list.appendChild(linhaLembrete(it)); });
+  }
+
+  function linhaLembrete(it) {
+    var row = document.createElement('div');
+    row.className = 'lrow';
+
+    var hora = document.createElement('div');
+    hora.className = 'hora-chip';
+    hora.textContent = it.hora;
+
+    var main = document.createElement('div');
+    main.className = 'lrow-main';
+
+    var titulo = document.createElement('div');
+    titulo.className = 'lrow-title';
+    titulo.textContent = it.paciente;
+
+    var meta = document.createElement('div');
+    meta.className = 'lrow-meta';
+    var partes = [quandoLembrete(it.data)];
+    if (it.procedimento) partes.push(it.procedimento);
+    if (it.enviado) partes.push('enviado');
+    else if (!it.link) partes.push('falta o telefone');
+    meta.textContent = partes.join(' · ');
+
+    main.appendChild(titulo);
+    main.appendChild(meta);
+
+    var actions = document.createElement('div');
+    actions.className = 'row-actions';
+
+    if (it.enviado) {
+      /* Desfazer existe porque "enviado" aqui é uma aposta: o app sabe que ela
+         tocou no link, não que ela apertou enviar dentro do WhatsApp. */
+      var bUndo = document.createElement('button');
+      bUndo.type = 'button';
+      bUndo.className = 'icon-btn';
+      bUndo.textContent = 'desfazer';
+      bUndo.addEventListener('click', function () { marcarLembreteLocal(it, false); });
+      actions.appendChild(bUndo);
+    } else if (it.link) {
+      var a = document.createElement('a');
+      a.className = 'wa-btn';
+      a.href = it.link;
+      a.target = '_top';
+      a.rel = 'noopener';
+      a.textContent = 'enviar';
+      a.addEventListener('click', function () {
+        // Sem preventDefault: a navegação dela é o que abre o WhatsApp.
+        marcarLembreteLocal(it, true);
+      });
+      actions.appendChild(a);
+    } else {
+      var bFicha = document.createElement('button');
+      bFicha.type = 'button';
+      bFicha.className = 'icon-btn';
+      bFicha.textContent = 'ficha';
+      bFicha.addEventListener('click', function () { abrirFicha(it.pacienteId); });
+      actions.appendChild(bFicha);
+    }
+
+    row.appendChild(hora);
+    row.appendChild(main);
+    row.appendChild(actions);
+    return row;
+  }
+
+  /* Marca na tela antes de a planilha responder: ela já está saindo para o
+     WhatsApp e não pode ficar 2 segundos olhando a tela para saber se deu.
+     Se a gravação falhar, o item volta para a fila e o aviso aparece.
+
+     O redesenho é adiado por um setTimeout, e isso não é enfeite: este código
+     roda no clique do próprio <a> do WhatsApp, e renderLembretes() refaz a
+     lista inteira. Redesenhar na hora arrancaria do documento o link que ela
+     acabou de tocar, no meio do evento — e o navegador pode desistir de
+     navegar para um link que já não existe. Adiado, o clique termina, a
+     navegação sai, e a tela se atualiza depois. */
+  function marcarLembreteLocal(it, enviado) {
+    it.enviado = enviado;
+    setTimeout(renderLembretes, 0);
+
+    function voltar(msg) {
+      it.enviado = !enviado;
+      renderLembretes();
+      showToast('Não deu para marcar: ' + msg);
+    }
+
+    google.script.run
+      .withSuccessHandler(function (res) {
+        if (!res || !res.ok) {
+          voltar((res && res.error) || 'tente de novo');
+          return;
+        }
+        // A linha do paciente na agenda passa a mostrar a hora do envio.
+        for (var i = 0; i < state.agenda.length; i++) {
+          if (state.agenda[i].id === it.id) {
+            state.agenda[i].confirmacao = res.confirmacao;
+            break;
+          }
+        }
+        renderAgenda();
+      })
+      .withFailureHandler(function (err) { voltar(errMsg(err)); })
+      .marcarLembrete(it.id, enviado);
+  }
+
+  function recarregarLembretes() {
+    google.script.run
+      .withSuccessHandler(function (res) {
+        state.lembretePreparado = !!(res && res.ativo);
+        state.lembretes = (res && res.itens) || [];
+        renderLembretes();
+        // O rótulo "lembrete pendente" da agenda depende desta lista.
+        renderAgenda();
+      })
+      .withFailureHandler(function () { /* mantém a lista antiga */ })
+      .getLembretes();
+  }
+
+  /* ============================================================
+     Pacientes
+     ============================================================ */
+
+  $('busca').addEventListener('input', function () {
+    state.busca = this.value.trim().toLowerCase();
+    renderPacientes();
+  });
+
+  function renderPacientes() {
+    var box = $('pacientes-list');
+    var lista = state.pacientes;
+
+    if (state.busca) {
+      lista = lista.filter(function (p) {
+        return p.nome.toLowerCase().indexOf(state.busca) > -1 ||
+               (p.telefone || '').indexOf(state.busca) > -1;
+      });
+    }
+
+    if (!lista.length) {
+      box.innerHTML = '<div class="empty-state">' +
+        (state.busca ? 'Nenhum paciente com esse nome.' : 'Nenhum paciente cadastrado ainda.') +
+        '</div>';
+      return;
+    }
+
+    var list = document.createElement('div');
+    list.className = 'row-list';
+
+    lista.forEach(function (p) {
+      var row = document.createElement('button');
+      row.type = 'button';
+      row.className = 'lrow';
+
+      var main = document.createElement('div');
+      main.className = 'lrow-main';
+
+      var titulo = document.createElement('div');
+      titulo.className = 'lrow-title';
+      titulo.textContent = p.nome;
+
+      var meta = document.createElement('div');
+      meta.className = 'lrow-meta';
+      var partes = [];
+      if (p.origem) partes.push(p.origem);
+      if (p.telefone) partes.push(p.telefone);
+      if (p.alergias) partes.push('⚠ ' + p.alergias);
+      meta.textContent = partes.join(' · ') || '—';
+
+      main.appendChild(titulo);
+      main.appendChild(meta);
+
+      var chev = document.createElement('span');
+      chev.className = 'lrow-chev';
+      chev.textContent = '›';
+
+      row.appendChild(main);
+      row.appendChild(chev);
+      row.addEventListener('click', function () { abrirFicha(p.id); });
+      list.appendChild(row);
+    });
+
+    box.innerHTML = '';
+    box.appendChild(list);
+  }
+
+  /* ---------- Novo / editar paciente ---------- */
+
+  function renderOrigemPills() {
+    var origens = (state.boot && state.boot.origens) || ['Consultório próprio'];
+    renderPills('pf-origem-pills', origens, state.pfOrigem, function (nome) {
+      state.pfOrigem = nome;
+      renderOrigemPills();
+    });
+  }
+
+  $('btn-novo-paciente').addEventListener('click', function () {
+    state.editandoId = null;
+    state.pfOrigem = (state.boot && state.boot.origens && state.boot.origens[0]) ||
+                     'Consultório próprio';
+    $('pf-titulo').textContent = 'Novo paciente';
+    ['pf-nome', 'pf-telefone', 'pf-nascimento', 'pf-alergias', 'pf-obs'].forEach(function (id) {
+      $(id).value = '';
+    });
+    renderOrigemPills();
+    document.querySelector('#view-paciente-form .back-btn').dataset.back = 'view-pacientes';
+    showView('view-paciente-form');
+  });
+
+  $('btn-editar-paciente').addEventListener('click', function () {
+    var p = pacienteById(state.pacienteId);
+    if (!p) return;
+    state.editandoId = p.id;
+    state.pfOrigem = p.origem || 'Consultório próprio';
+    $('pf-titulo').textContent = 'Editar paciente';
+    $('pf-nome').value = p.nome;
+    $('pf-telefone').value = p.telefone || '';
+    $('pf-nascimento').value = p.nascimento || '';
+    $('pf-alergias').value = p.alergias || '';
+    $('pf-obs').value = p.obs || '';
+    renderOrigemPills();
+    document.querySelector('#view-paciente-form .back-btn').dataset.back = 'view-ficha';
+    showView('view-paciente-form');
+  });
+
+  $('btn-salvar-paciente').addEventListener('click', function () {
+    var nome = $('pf-nome').value.trim();
+    if (!nome) { showToast('O paciente precisa de um nome.'); return; }
+
+    var payload = {
+      id: state.editandoId || '',
+      nome: nome,
+      telefone: $('pf-telefone').value.trim(),
+      nascimento: $('pf-nascimento').value || '',
+      origem: state.pfOrigem,
+      alergias: $('pf-alergias').value.trim(),
+      obs: $('pf-obs').value.trim()
+    };
+
+    var btn = this;
+    btn.disabled = true;
+    google.script.run
+      .withSuccessHandler(function (res) {
+        btn.disabled = false;
+
+        var existente = pacienteById(res.id);
+        if (existente) {
+          Object.keys(payload).forEach(function (k) {
+            if (k !== 'id') existente[k] = payload[k];
+          });
+        } else {
+          registrarPacienteLocal({
+            id: res.id, nome: payload.nome, telefone: payload.telefone,
+            nascimento: payload.nascimento, origem: payload.origem,
+            alergias: payload.alergias, obs: payload.obs
+          });
+        }
+
+        renderPacientes();
+        showToast(state.editandoId ? 'Dados atualizados.' : 'Paciente cadastrado.');
+        state.editandoId = null;
+        abrirFicha(res.id);
+      })
+      .withFailureHandler(function (err) {
+        btn.disabled = false;
+        showToast('Não deu: ' + errMsg(err));
+      })
+      .savePaciente(payload);
+  });
+
+  /* ============================================================
+     Ficha do paciente
+     ============================================================ */
+
+  function abrirFicha(pacienteId) {
+    state.pacienteId = pacienteId;
+    state.ficha = null;
+    state.fichaPacienteId = null;
+
+    var p = pacienteById(pacienteId);
+    if (!p) return;
+
+    $('ficha-nome').textContent = p.nome;
+
+    var meta = [];
+    if (p.origem) meta.push(p.origem);
+    if (p.telefone) meta.push(p.telefone);
+    if (p.nascimento) {
+      var i = idade(p.nascimento);
+      meta.push(dateShort(p.nascimento) + (i ? ' · ' + i : ''));
+    }
+    $('ficha-meta').textContent = meta.join(' · ');
+
+    var alerta = $('ficha-alergias');
+    if (p.alergias) {
+      alerta.textContent = '⚠ ' + p.alergias;
+      alerta.hidden = false;
+    } else {
+      alerta.hidden = true;
+    }
+
+    var obs = $('ficha-obs');
+    if (p.obs) { obs.textContent = p.obs; obs.hidden = false; }
+    else { obs.hidden = true; }
+
+    $('ficha-qtd').textContent = '—';
+    $('ficha-total').textContent = '—';
+    $('ficha-historico').innerHTML = '<div class="empty-state">Carregando...</div>';
+    $('ficha-fotos').innerHTML = '';
+    $('ficha-dente-info').hidden = true;
+    $('export-result').hidden = true;
+
+    renderOdonto('ficha-odonto', 'adulto', {
+      historico: {},
+      onTap: function () {}
+    });
+
+    showView('view-ficha');
+
+    google.script.run
+      .withSuccessHandler(function (ficha) {
+        state.ficha = ficha;
+        state.fichaPacienteId = pacienteId;
+        renderFicha();
+      })
+      .withFailureHandler(function (err) {
+        $('ficha-historico').innerHTML =
+          '<div class="empty-state">Não consegui carregar: ' + esc(errMsg(err)) + '</div>';
+      })
+      .getFicha(pacienteId);
+  }
+
+  function renderFicha() {
+    var ficha = state.ficha;
+    if (!ficha) return;
+
+    $('ficha-qtd').textContent = ficha.procedimentos.length;
+    $('ficha-total').textContent = money(ficha.total);
+
+    // Odontograma: mostra a dentição decídua se o histórico tiver dente de leite.
+    var temDeciduo = Object.keys(ficha.historico).some(function (t) {
+      return Number(t) >= 51 && Number(t) <= 85;
+    });
+    renderOdonto('ficha-odonto', temDeciduo ? 'crianca' : 'adulto', {
+      historico: ficha.historico,
+      onTap: function (dente) { mostrarDente(dente); }
+    });
+
+    renderHistorico();
+    renderFotos();
+  }
+
+  function mostrarDente(dente) {
+    var box = $('ficha-dente-info');
+    var ficha = state.ficha;
+    if (!ficha) return;
+
+    var nele = ficha.procedimentos.filter(function (p) {
+      return (p.dentes || '').split(',').some(function (d) { return d.trim() === dente; });
+    });
+
+    if (!nele.length) {
+      box.innerHTML = '<strong>Dente ' + esc(dente) + '</strong> — nada registrado.';
+    } else {
+      var linhas = nele.map(function (p) {
+        return dateShort(p.data) + ' · ' + esc(p.procedimento) +
+               (p.obs ? ' — ' + esc(p.obs) : '');
+      });
+      box.innerHTML = '<strong>Dente ' + esc(dente) + '</strong><br>' + linhas.join('<br>');
+    }
+    box.hidden = false;
+  }
+
+  function renderHistorico() {
+    var box = $('ficha-historico');
+    var procs = state.ficha.procedimentos;
+
+    if (!procs.length) {
+      box.innerHTML = '<div class="empty-state">Nenhum atendimento registrado.</div>';
+      return;
+    }
+
+    var list = document.createElement('div');
+    list.className = 'row-list';
+
+    procs.forEach(function (p) {
+      var row = document.createElement('div');
+      row.className = 'lrow';
+
+      var main = document.createElement('div');
+      main.className = 'lrow-main';
+
+      var titulo = document.createElement('div');
+      titulo.className = 'lrow-title';
+      titulo.textContent = p.procedimento;
+
+      var meta = document.createElement('div');
+      meta.className = 'lrow-meta';
+      var partes = [dateShort(p.data)];
+      if (p.dentes) partes.push('dentes ' + p.dentes);
+      if (p.obs) partes.push(p.obs);
+      meta.textContent = partes.join(' · ');
+
+      main.appendChild(titulo);
+      main.appendChild(meta);
+
+      var valor = document.createElement('div');
+      valor.className = 'lrow-value';
+      valor.textContent = p.valor > 0 ? money(p.valor) : '—';
+
+      var del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'icon-btn danger';
+      del.textContent = '✕';
+      del.setAttribute('aria-label', 'Apagar atendimento');
+      del.addEventListener('click', function () {
+        var aviso = p.lancamentoId
+          ? '\n\nA receita de ' + money(p.valor) + ' também sai do financeiro.'
+          : '';
+        if (!window.confirm('Apagar o atendimento de ' + dateShort(p.data) + '?' + aviso)) return;
+
+        google.script.run
+          .withSuccessHandler(function (res) {
+            showToast(res && res.horarioVoltou
+              ? 'Atendimento apagado. O horário voltou para a agenda.'
+              : 'Atendimento apagado.');
+            // O horário voltou a "Marcado": a agenda em memória está velha.
+            if (res && res.horarioVoltou) recarregarAgenda();
+            abrirFicha(state.pacienteId);
+          })
+          .withFailureHandler(function (err) { showToast('Não deu: ' + errMsg(err)); })
+          .deleteAtendimento(p.id);
+      });
+
+      row.appendChild(main);
+      row.appendChild(valor);
+      row.appendChild(del);
+      list.appendChild(row);
+    });
+
+    box.innerHTML = '';
+    box.appendChild(list);
+  }
+
+  /* ---------- Fotos ---------- */
+
+  /* Os três pills de momento já vêm no Index, com data-momento: aqui só
+     liga o clique, sem recriá-los. */
+  Array.prototype.forEach.call(
+    document.querySelectorAll('#foto-momento .pill'), function (pill) {
+      pill.addEventListener('click', function () {
+        state.fotoMomento = pill.dataset.momento;
+        Array.prototype.forEach.call(
+          document.querySelectorAll('#foto-momento .pill'), function (p) {
+            p.classList.toggle('active', p === pill);
+          });
+      });
+    });
+
+  function renderFotos() {
+    var box = $('ficha-fotos');
+    var fotos = state.ficha ? state.ficha.fotos : [];
+
+    if (!fotos.length) {
+      box.innerHTML = '<div class="empty-state">Nenhuma foto ainda.</div>';
+      return;
+    }
+
+    box.innerHTML = '';
+    var faltando = [];
+    fotos.forEach(function (f) {
+      var item = document.createElement('div');
+      item.className = 'foto-item';
+
+      var a = document.createElement('a');
+      a.href = f.url;
+      a.target = '_blank';
+      a.rel = 'noopener';
+      a.dataset.foto = f.id;
+      a.setAttribute('aria-label', 'Abrir foto: ' + f.momento + ' de ' + dateShort(f.data));
+
+      // Sem miniatura ainda: o quadro fica no fundo cinza até ela chegar.
+      var src = state.miniaturas[f.id];
+      if (src) a.appendChild(criarImg(src, f));
+      else faltando.push(f);
+
+      var tag = document.createElement('div');
+      tag.className = 'foto-tag';
+      tag.textContent = f.momento + ' · ' + dateShort(f.data).slice(0, 5);
+
+      var del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'foto-del';
+      del.textContent = '✕';
+      del.setAttribute('aria-label', 'Apagar foto');
+      del.addEventListener('click', function (ev) {
+        ev.preventDefault();
+        if (!window.confirm('Apagar esta foto? Ela vai para a lixeira do Drive.')) return;
+        google.script.run
+          .withSuccessHandler(function () {
+            state.ficha.fotos = state.ficha.fotos.filter(function (x) { return x.id !== f.id; });
+            renderFotos();
+            showToast('Foto apagada.');
+          })
+          .withFailureHandler(function (err) { showToast('Não deu: ' + errMsg(err)); })
+          .deleteFoto(f.id);
+      });
+
+      item.appendChild(a);
+      item.appendChild(tag);
+      item.appendChild(del);
+      box.appendChild(item);
+    });
+
+    buscarMiniaturas(faltando);
+  }
+
+  function criarImg(src, f) {
+    var img = document.createElement('img');
+    img.src = src;
+    img.alt = f.momento + (f.legenda ? ' — ' + f.legenda : '');
+    return img;
+  }
+
+  /**
+   * As miniaturas vêm do servidor como data URL, numa chamada só. Não dá para
+   * apontar o <img> direto para o Drive: dentro do iframe do Apps Script, o
+   * Safari do iPad não manda o cookie de login e a foto privada não carrega.
+   */
+  /* O servidor tem teto por chamada (a miniatura viaja como data URL de uns
+     20 KB e a resposta inteira tem limite), então as fotos vão em lotes, um
+     depois do outro. Antes o cliente mandava tudo de uma vez e a ficha com
+     mais de 60 fotos ficava com quadros cinzas para sempre.
+
+     Um lote por vez, e não todos em paralelo: a grade vai preenchendo de cima
+     para baixo, e duas idas simultâneas à planilha dentro do Apps Script
+     disputam a mesma cota. */
+  var MINIATURAS_POR_LOTE = 40;
+
+  function buscarMiniaturas(fotos) {
+    if (!fotos.length) return;
+    var pacienteDaVez = state.pacienteId;
+    var fila = fotos.slice();
+
+    function proximoLote() {
+      if (!fila.length) return;
+      if (state.pacienteId !== pacienteDaVez) return;   // ela já trocou de ficha
+      var lote = fila.splice(0, MINIATURAS_POR_LOTE);
+
+      google.script.run
+        .withSuccessHandler(function (mapa) {
+          if (state.pacienteId !== pacienteDaVez) return;
+          lote.forEach(function (f) {
+            var src = mapa && mapa[f.id];
+            if (!src) return;
+            state.miniaturas[f.id] = src;
+            var a = document.querySelector('#ficha-fotos a[data-foto="' + f.id + '"]');
+            if (a && !a.querySelector('img')) a.appendChild(criarImg(src, f));
+          });
+          proximoLote();
+        })
+        // Um lote que falha não leva os outros: o quadro fica cinza e o link
+        // continua abrindo a foto inteira no Drive.
+        .withFailureHandler(function () { proximoLote(); })
+        .getMiniaturas(lote.map(function (f) {
+          return { id: f.id, thumbId: f.thumbId || '', fileId: f.fileId };
+        }));
+    }
+
+    proximoLote();
+  }
+
+  /**
+   * Reduz a imagem no próprio aparelho antes de subir. Sem isso, uma foto de
+   * 4MB do iPad viraria 5,5MB em base64 e o upload travaria no 4G.
+   */
+  function resizeImage(file, tamanhos, callback) {
+    var reader = new FileReader();
+    reader.onload = function () {
+      var img = new Image();
+      img.onload = function () {
+        // Uma leitura da foto, várias saídas: a foto e a miniatura da grade.
+        var saidas = tamanhos.map(function (t) {
+          var escala = Math.min(1, t.max / Math.max(img.width, img.height));
+          var w = Math.round(img.width * escala);
+          var h = Math.round(img.height * escala);
+          var c = document.createElement('canvas');
+          c.width = w;
+          c.height = h;
+          c.getContext('2d').drawImage(img, 0, 0, w, h);
+          return c.toDataURL('image/jpeg', t.q);
+        });
+        callback(null, saidas);
+      };
+      img.onerror = function () { callback(new Error('Não consegui abrir a imagem.')); };
+      img.src = reader.result;
+    };
+    reader.onerror = function () { callback(new Error('Não consegui ler o arquivo.')); };
+    reader.readAsDataURL(file);
+  }
+
+  $('foto-input').addEventListener('change', function () {
+    var file = this.files && this.files[0];
+    if (!file || !state.pacienteId) return;
+
+    var label = $('foto-label');
+    label.classList.add('busy');
+    label.textContent = 'Preparando a imagem...';
+
+    var input = this;
+    // Guardados agora: ela pode trocar o momento ou a ficha durante o envio.
+    var momento = state.fotoMomento;
+    var pacienteId = state.pacienteId;
+    resizeImage(file, [{ max: 1600, q: 0.82 }, { max: 320, q: 0.7 }], function (err, saidas) {
+      if (err) {
+        label.classList.remove('busy');
+        label.textContent = 'Escolher foto';
+        showToast(err.message);
+        return;
+      }
+
+      label.textContent = 'Enviando...';
+      google.script.run
+        .withSuccessHandler(function (res) {
+          label.classList.remove('busy');
+          label.textContent = 'Escolher foto';
+          input.value = '';
+
+          // A miniatura já está no aparelho: aparece na hora, sem ida ao servidor.
+          state.miniaturas[res.id] = saidas[1];
+          if (state.ficha && state.fichaPacienteId === pacienteId) {
+            state.ficha.fotos.unshift({
+              id: res.id, procedimentoId: '', data: todayISO(),
+              momento: momento, legenda: '',
+              fileId: res.fileId, thumbId: res.thumbId || '', url: res.url
+            });
+            renderFotos();
+          }
+          showToast('Foto salva.');
+        })
+        .withFailureHandler(function (e) {
+          label.classList.remove('busy');
+          label.textContent = 'Escolher foto';
+          input.value = '';
+          showToast('Não deu: ' + errMsg(e));
+        })
+        .addFoto({
+          pacienteId: pacienteId,
+          data: todayISO(),
+          momento: momento,
+          dataUrl: saidas[0],
+          thumbDataUrl: saidas[1]
+        });
+    });
+  });
+
+  /* ---------- Exportar PDF ---------- */
+
+  $('btn-export-pdf').addEventListener('click', function () {
+    if (!state.pacienteId) return;
+    var btn = this;
+    var box = $('export-result');
+    btn.disabled = true;
+    box.className = 'export-result';
+    box.textContent = 'Gerando o PDF...';
+    box.hidden = false;
+
+    google.script.run
+      .withSuccessHandler(function (res) {
+        btn.disabled = false;
+        if (!res.ok) {
+          box.className = 'export-result error';
+          box.textContent = res.error || 'Não deu.';
+          return;
+        }
+        box.className = 'export-result';
+        box.innerHTML = 'Salvo na pasta <strong>' + esc(res.folder) + '</strong> do Drive.' +
+          '<br><a href="' + esc(res.url) + '" target="_blank" rel="noopener">abrir ' +
+          esc(res.name) + '</a>';
+      })
+      .withFailureHandler(function (err) {
+        btn.disabled = false;
+        box.className = 'export-result error';
+        box.textContent = 'Não deu: ' + errMsg(err);
+      })
+      .exportProntuario(state.pacienteId);
+  });
+
+  /* ============================================================
+     Novo atendimento
+     ============================================================ */
+
+  $('btn-novo-atendimento').addEventListener('click', function () {
+    state.atend.agendaId = null;
+    abrirAtendimento(state.pacienteId, null);
+  });
+
+  /* O ID do atendimento nasce aqui, no aparelho, quando a tela abre — e não
+     no servidor ao salvar. É o mesmo em todas as tentativas de salvar o mesmo
+     atendimento, e é o que deixa o servidor reconhecer uma tentativa repetida
+     (a resposta da primeira se perdeu no 4G) e não gravar tudo duas vezes.
+     Mesmo formato dos IDs do servidor: A + 8 hexadecimais. */
+  function novoIdAtendimento() {
+    var hex = '';
+    if (window.crypto && window.crypto.getRandomValues) {
+      var b = new Uint8Array(4);
+      window.crypto.getRandomValues(b);
+      for (var i = 0; i < b.length; i++) hex += ('0' + b[i].toString(16)).slice(-2);
+    } else {
+      while (hex.length < 8) hex += Math.floor(Math.random() * 16).toString(16);
+    }
+    return 'A' + hex;
+  }
+
+  function abrirAtendimento(pacienteId, procedimentoSugerido) {
+    var p = pacienteById(pacienteId);
+    if (!p) { showToast('Paciente não encontrado.'); return; }
+
+    // Antes de tudo: a data padrão do atendimento sai de state.boot.hoje, que
+    // fica velho se a página dormiu de um dia para o outro.
+    conferirDia();
+
+    state.pacienteId = pacienteId;
+    state.atend.id = novoIdAtendimento();
+    state.atend.dentes = {};
+    state.atend.procedimento = null;
+    state.atend.forma = (state.boot && state.boot.formaPadrao) || state.formas[0] || '';
+
+    // Vindo direto da agenda, a ficha em memória pode ser de outro paciente —
+    // e aí os pontos de histórico no odontograma seriam da boca errada.
+    if (state.fichaPacienteId !== pacienteId) {
+      state.ficha = null;
+      state.fichaPacienteId = null;
+      google.script.run
+        .withSuccessHandler(function (ficha) {
+          state.ficha = ficha;
+          state.fichaPacienteId = pacienteId;
+          if ($('view-atendimento').classList.contains('active')) renderAtendOdonto();
+        })
+        .withFailureHandler(function () { /* segue sem o histórico */ })
+        .getFicha(pacienteId);
+    }
+
+    // Criança nasceu há menos de 13 anos: já abre a dentição decídua.
+    var anos = p.nascimento ? parseInt(idade(p.nascimento), 10) : NaN;
+    state.atend.denticao = (!isNaN(anos) && anos > 0 && anos < 13) ? 'crianca' : 'adulto';
+    $('seg-adulto').classList.toggle('active', state.atend.denticao === 'adulto');
+    $('seg-crianca').classList.toggle('active', state.atend.denticao === 'crianca');
+
+    $('atend-paciente').textContent = p.nome;
+    $('atend-origem').textContent = p.origem || '';
+    $('atend-valor').value = '';
+    $('atend-valor-hint').textContent = '';
+    state.atend.valorAuto = false;
+    renderLancaHint(p);
+    $('atend-obs').value = '';
+    $('atend-data').value = (state.boot && state.boot.hoje) || todayISO();
+    $('atend-last').hidden = true;
+
+    limparRabisco();
+    renderAtendOdonto();
+    renderDentesSel();
+    renderAtendProc();
+    renderAtendForma();
+
+    if (procedimentoSugerido) selecionarProcedimento(procedimentoSugerido);
+
+    // Veio da agenda: voltar leva para a agenda. A ficha na memória da tela
+    // pode ser de outro paciente, e mostrar o prontuário errado não pode.
+    document.querySelector('#view-atendimento .back-btn').dataset.back =
+      state.atend.agendaId ? 'view-hoje' : 'view-ficha';
+    showView('view-atendimento');
+  }
+
+  /* Regime de caixa: só vira receita a origem em que o paciente paga direto
+     para ela. A lista vem da aba Config (origens_lancam_receita). */
+  function origemLanca(origem) {
+    var lista = (state.boot && state.boot.origensLancam) || ['Consultório próprio'];
+    return lista.indexOf(origem || 'Consultório próprio') > -1;
+  }
+
+  function renderLancaHint(p) {
+    var box = $('atend-lanca-hint');
+    var origem = p.origem || 'Consultório próprio';
+    if (origemLanca(origem)) {
+      box.textContent = 'Entra como receita no financeiro (' + origem + ').';
+      return;
+    }
+    var quem = origem === 'Consultório da tia' ? 'Paciente do consultório da tia'
+             : origem === 'Parceria Smile' ? 'Paciente da Parceria Smile'
+             : 'Origem ' + origem;
+    var como = origem === 'Consultório da tia' ? 'pelo pagamento semanal da tia'
+             : origem === 'Parceria Smile' ? 'pelo depósito mensal da Smile'
+             : 'por depósito';
+    box.textContent = quem + ': o valor fica registrado aqui, mas não entra no ' +
+      'financeiro. O dinheiro chega ' + como + ' — lance esse depósito no ' +
+      'financeiro quando cair na conta.';
+  }
+
+  $('seg-adulto').addEventListener('click', function () { setDenticao('adulto'); });
+  $('seg-crianca').addEventListener('click', function () { setDenticao('crianca'); });
+
+  function setDenticao(qual) {
+    state.atend.denticao = qual;
+    $('seg-adulto').classList.toggle('active', qual === 'adulto');
+    $('seg-crianca').classList.toggle('active', qual === 'crianca');
+    $('seg-adulto').setAttribute('aria-pressed', qual === 'adulto' ? 'true' : 'false');
+    $('seg-crianca').setAttribute('aria-pressed', qual === 'crianca' ? 'true' : 'false');
+    renderAtendOdonto();
+  }
+
+  function renderAtendOdonto() {
+    renderOdonto('atend-odonto', state.atend.denticao, {
+      selecionados: state.atend.dentes,
+      historico: (state.ficha && state.ficha.historico) || {},
+      onTap: function (dente) {
+        if (state.atend.dentes[dente]) delete state.atend.dentes[dente];
+        else state.atend.dentes[dente] = true;
+        renderAtendOdonto();
+        renderDentesSel();
+      }
+    });
+  }
+
+  function dentesSelecionados() {
+    return Object.keys(state.atend.dentes).sort(function (a, b) { return Number(a) - Number(b); });
+  }
+
+  function renderDentesSel() {
+    var lista = dentesSelecionados();
+    var box = $('atend-dentes-sel');
+    if (!lista.length) {
+      box.className = 'dentes-sel vazio';
+      box.textContent = 'Nenhum dente marcado';
+    } else {
+      box.className = 'dentes-sel';
+      box.textContent = (lista.length === 1 ? 'Dente ' : 'Dentes ') + lista.join(', ');
+    }
+  }
+
+  $('btn-limpar-dentes').addEventListener('click', function () {
+    state.atend.dentes = {};
+    renderAtendOdonto();
+    renderDentesSel();
+  });
+
+  function renderAtendProc() {
+    renderPills('atend-proc-pills', state.procedimentos, state.atend.procedimento,
+      function (nome) { selecionarProcedimento(nome); });
+  }
+
+  function selecionarProcedimento(nome) {
+    state.atend.procedimento = nome;
+    renderAtendProc();
+
+    // Preenche o valor sugerido da aba Preços, se o campo ainda estiver vazio.
+    var achado = null;
+    for (var i = 0; i < state.procedimentos.length; i++) {
+      if (state.procedimentos[i].nome === nome) { achado = state.procedimentos[i]; break; }
+    }
+    var campo = $('atend-valor');
+    var hint = $('atend-valor-hint');
+
+    // Valor que veio da tabela acompanha a troca de procedimento (senão a
+    // Restauração sairia com o preço da Limpeza tocada antes). Valor que ela
+    // digitou é dela e não é tocado.
+    var podeTrocar = !campo.value.trim() || state.atend.valorAuto;
+
+    if (achado && achado.valor > 0) {
+      if (podeTrocar) {
+        campo.value = achado.valor.toFixed(2).replace('.', ',');
+        state.atend.valorAuto = true;
+      }
+      hint.textContent = 'Sugestão da tabela: ' + money(achado.valor) +
+                         '. Dá para mudar à vontade.';
+    } else {
+      if (podeTrocar) {
+        campo.value = '';
+        state.atend.valorAuto = false;
+      }
+      hint.textContent = 'Sem preço na tabela — digite o valor. ' +
+                         'Para fixar, edite a aba Preços da planilha.';
+    }
+  }
+
+  function renderAtendForma() {
+    renderPills('atend-forma-pills', state.formas, state.atend.forma, function (nome) {
+      state.atend.forma = nome;
+      renderAtendForma();
+    });
+  }
+
+  $('btn-atend-hoje').addEventListener('click', function () {
+    $('atend-data').value = todayISO();
+  });
+
+  $('atend-valor').addEventListener('keydown', function (ev) {
+    if (ev.key === 'Enter') { ev.preventDefault(); this.blur(); }
+  });
+
+  // Ela mexeu no valor: a partir daqui ele é dela, a troca de procedimento não sobrescreve.
+  $('atend-valor').addEventListener('input', function () {
+    state.atend.valorAuto = false;
+  });
+
+  $('btn-salvar-atendimento').addEventListener('click', function () {
+    if (state.salvando) return;
+
+    if (!state.atend.procedimento) { showToast('Escolha o procedimento.'); return; }
+    var data = $('atend-data').value;
+    if (!data) { showToast('Escolha a data.'); return; }
+
+    var valor = parseMoney($('atend-valor').value);
+    if (isNaN(valor)) {
+      showToast('Não entendi o valor. Use só números, como 350 ou 350,50.');
+      $('atend-valor').focus();
+      return;
+    }
+    if (valor < 0) { showToast('Valor inválido.'); return; }
+
+    var payload = {
+      pacienteId: state.pacienteId,
+      data: data,
+      dentes: dentesSelecionados(),
+      procedimento: state.atend.procedimento,
+      valor: valor,
+      forma: state.atend.forma || '',
+      obs: $('atend-obs').value.trim(),
+      rabisco: exportarRabisco(),
+      agendaId: state.atend.agendaId || '',
+      // O mesmo ID em toda tentativa: só muda quando a tela abre de novo.
+      id: state.atend.id
+    };
+
+    var btn = this;
+    state.salvando = true;
+    btn.disabled = true;
+    btn.textContent = 'Salvando...';
+
+    google.script.run
+      .withSuccessHandler(function (res) {
+        state.salvando = false;
+        btn.disabled = false;
+        btn.textContent = 'Salvar atendimento';
+
+        var box = $('atend-last');
+        var texto = 'Atendimento salvo.';
+        var aviso = 'Atendimento salvo.';
+        if (res.valor > 0 && !res.lancavel) {
+          texto += ' Valor registrado só no prontuário (' + res.origem + ' paga por depósito).';
+          aviso = 'Salvo · valor só no prontuário';
+        } else if (res.valor > 0 && res.lancado) {
+          texto += ' ' + money(res.valor) + ' lançado no financeiro.';
+          aviso = 'Salvo · ' + money(res.valor) + ' no financeiro';
+        } else if (res.valor > 0 && res.erroFinanceiro) {
+          // O atendimento está salvo; só a receita falhou. Ela precisa saber
+          // para lançar à mão, senão o mês fecha com dinheiro faltando.
+          texto += ' A receita NÃO entrou no financeiro (' + res.erroFinanceiro +
+                   '). Lance ' + money(res.valor) + ' lá à mão.';
+          aviso = 'Salvo · receita NÃO lançada — lance à mão';
+        } else if (res.valor > 0) {
+          texto += ' A receita NÃO entrou no financeiro — a planilha não está ligada.';
+          aviso = 'Salvo · receita NÃO lançada (financeiro desligado)';
+        }
+        box.innerHTML = '<span>' + esc(texto) + '</span>';
+        box.hidden = false;
+
+        if (state.atend.agendaId) recarregarAgenda();
+        state.atend.agendaId = null;
+
+        // A ficha abre em seguida e esconde a caixa acima, então o recado
+        // sobre o financeiro vai no toast, que fica visível por cima dela.
+        showToast(aviso);
+        abrirFicha(state.pacienteId);
+      })
+      .withFailureHandler(function (err) {
+        state.salvando = false;
+        btn.disabled = false;
+        btn.textContent = 'Salvar atendimento';
+        showToast('Não deu: ' + errMsg(err));
+      })
+      .saveAtendimento(payload);
+  });
+
+  /* ============================================================
+     Rabisco à mão (Apple Pencil)
+
+     Pointer Events dão a pressão da caneta no Safari do iPad, então o traço
+     engrossa quando ela aperta. Cada traço fica guardado para o "desfazer".
+     ============================================================ */
+
+  var canvas = $('draw-canvas');
+  var ctx = canvas.getContext('2d');
+  var tracos = [];
+  var tracoAtual = null;
+  var dpr = window.devicePixelRatio || 1;
+
+  function ajustarCanvas() {
+    var rect = canvas.getBoundingClientRect();
+    if (!rect.width) return;   // ainda fechado no <details>
+    canvas.width = Math.round(rect.width * dpr);
+    canvas.height = Math.round(rect.height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    redesenhar();
+  }
+
+  function redesenhar() {
+    // Limpa pelo tamanho real do bitmap: com a seção fechada, o retângulo
+    // visível mede zero e um clearRect por ele não apagaria nada.
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.restore();
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = '#303030';
+
+    tracos.forEach(function (traco) {
+      for (var i = 1; i < traco.length; i++) {
+        var a = traco[i - 1], b = traco[i];
+        ctx.beginPath();
+        ctx.lineWidth = b.w;
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(b.x, b.y);
+        ctx.stroke();
+      }
+    });
+  }
+
+  function pontoDoEvento(ev) {
+    var rect = canvas.getBoundingClientRect();
+    // Caneta manda pressão de verdade; dedo e mouse vêm sem, então usa 0.5.
+    var p = (ev.pointerType === 'pen' && ev.pressure > 0) ? ev.pressure : 0.5;
+    return {
+      x: ev.clientX - rect.left,
+      y: ev.clientY - rect.top,
+      w: 1 + p * 3.2
+    };
+  }
+
+  canvas.addEventListener('pointerdown', function (ev) {
+    // Só caneta, dedo e mouse — descarta a palma da mão apoiada na tela.
+    if (ev.pointerType === 'touch' && ev.width > 40) return;
+    ev.preventDefault();
+    canvas.setPointerCapture(ev.pointerId);
+    tracoAtual = [pontoDoEvento(ev)];
+    tracos.push(tracoAtual);
+  });
+
+  canvas.addEventListener('pointermove', function (ev) {
+    if (!tracoAtual) return;
+    ev.preventDefault();
+
+    // getCoalescedEvents dá os pontos que o Safari agrupou entre dois frames:
+    // sem isso, o traço rápido da caneta sai poligonal.
+    var eventos = (ev.getCoalescedEvents && ev.getCoalescedEvents().length)
+      ? ev.getCoalescedEvents() : [ev];
+
+    eventos.forEach(function (e) {
+      var ponto = pontoDoEvento(e);
+      var anterior = tracoAtual[tracoAtual.length - 1];
+      tracoAtual.push(ponto);
+
+      ctx.beginPath();
+      ctx.lineWidth = ponto.w;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = '#303030';
+      ctx.moveTo(anterior.x, anterior.y);
+      ctx.lineTo(ponto.x, ponto.y);
+      ctx.stroke();
+    });
+  });
+
+  function terminarTraco() {
+    if (tracoAtual && tracoAtual.length < 2) {
+      // Toque sem arrasto: deixa um ponto, senão o toque não marca nada.
+      var p = tracoAtual[0];
+      tracoAtual.push({ x: p.x + 0.6, y: p.y + 0.6, w: p.w });
+      redesenhar();
+    }
+    tracoAtual = null;
+  }
+
+  // Com setPointerCapture o pointerup chega aqui mesmo se a caneta sair da
+  // área, então não dá para escutar pointerleave: cortaria o traço na borda.
+  canvas.addEventListener('pointerup', terminarTraco);
+  canvas.addEventListener('pointercancel', terminarTraco);
+
+  $('btn-draw-undo').addEventListener('click', function () {
+    tracos.pop();
+    redesenhar();
+  });
+
+  $('btn-draw-clear').addEventListener('click', function () {
+    limparRabisco();
+  });
+
+  function limparRabisco() {
+    tracos = [];
+    tracoAtual = null;
+    redesenhar();
+  }
+
+  /** Devolve o rabisco como PNG sobre fundo branco, ou '' se nada foi desenhado. */
+  function exportarRabisco() {
+    if (!tracos.length) return '';
+    // Lê o bitmap, não o tamanho na tela: se ela fechou a seção antes de
+    // salvar, a área visível mede zero, mas o desenho continua lá.
+    if (!canvas.width || !canvas.height) return '';
+
+    var out = document.createElement('canvas');
+    out.width = canvas.width;
+    out.height = canvas.height;
+    var octx = out.getContext('2d');
+    octx.fillStyle = '#FFFFFF';
+    octx.fillRect(0, 0, out.width, out.height);
+    octx.drawImage(canvas, 0, 0);
+    return out.toDataURL('image/png');
+  }
+
+  // O canvas só tem tamanho depois que o <details> abre.
+  document.querySelector('.draw-card').addEventListener('toggle', function () {
+    if (this.open) setTimeout(ajustarCanvas, 0);
+  });
+  window.addEventListener('resize', function () {
+    if (document.querySelector('.draw-card').open) ajustarCanvas();
+  });
+
+  /* ============================================================
+     Começa
+     ============================================================ */
+
+  boot();
+})();
+</script>

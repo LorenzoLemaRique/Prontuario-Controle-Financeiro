@@ -1,0 +1,691 @@
+<title>Guia do Prontuário</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Lustria&display=swap">
+<style>
+  /* Layout: documento de referência, não roteiro. Índice no topo e seções
+     numeradas. Os botões de copiar o código aparecem em DOIS lugares — na
+     instalação e em "atualizar o app" — porque são os dois momentos em que se
+     cola código. O script percorre todas as linhas de cada arquivo, não a
+     primeira. */
+  :root {
+    --page:     #FBF8F1;
+    --card:     #FDFBF6;
+    --sunken:   #EFECE3;
+    --ink:      #303030;
+    --ink-2:    #5C5A57;
+    --muted:    #857D72;
+    --line:     #E3DED5;
+    --gold:     #9C6A28;
+    --gold-wash:#F6EDDF;
+    --teal:     #00705C;
+    --teal-wash:#E0F0EC;
+    --bad:      #B5342A;
+    --bad-wash: #FAE8E5;
+    --on-gold:  #FFFFFF;
+
+    --f-title: "Lustria", Georgia, "Times New Roman", serif;
+    --f-sans:  "DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --f-mono:  ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --page: #141210; --card: #1E1B17; --sunken: #2A251F;
+      --ink: #F5F1EA; --ink-2: #C8C0B4; --muted: #978F82; --line: #332D26;
+      --gold: #D9A85C; --gold-wash: #2E2519;
+      --teal: #2CC2A4; --teal-wash: #12302A;
+      --bad: #E8705F; --bad-wash: #3A201C;
+      --on-gold: #1A1611;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --page: #141210; --card: #1E1B17; --sunken: #2A251F;
+    --ink: #F5F1EA; --ink-2: #C8C0B4; --muted: #978F82; --line: #332D26;
+    --gold: #D9A85C; --gold-wash: #2E2519;
+    --teal: #2CC2A4; --teal-wash: #12302A;
+    --bad: #E8705F; --bad-wash: #3A201C;
+    --on-gold: #1A1611;
+    color-scheme: dark;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--page);
+    color: var(--ink);
+    font-family: var(--f-sans);
+    font-size: 16px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap {
+    max-width: 760px;
+    margin: 0 auto;
+    padding-block: 36px 72px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    display: flex;
+    flex-direction: column;
+    gap: 46px;
+  }
+
+  h1, h2, h3 { font-family: var(--f-title); font-weight: 400; margin: 0; text-wrap: balance; }
+  h1 { font-size: clamp(28px, 6vw, 38px); line-height: 1.12; }
+  h2 { font-size: clamp(20px, 4vw, 25px); line-height: 1.22; }
+  h3 { font-size: 17px; line-height: 1.3; }
+  p { margin: 0; max-width: 64ch; }
+  .eyebrow {
+    font-size: 11px; font-weight: 600; letter-spacing: 0.14em;
+    text-transform: uppercase; color: var(--gold);
+  }
+  .lead { font-size: 17.5px; color: var(--ink-2); }
+  .small { font-size: 13.5px; color: var(--muted); max-width: 64ch; }
+  code {
+    font-family: var(--f-mono); font-size: 0.87em;
+    background: var(--sunken); border-radius: 5px; padding: 2px 6px;
+  }
+  pre {
+    margin: 0; overflow-x: auto; background: var(--sunken);
+    border-radius: 9px; padding: 12px 14px;
+    font-family: var(--f-mono); font-size: 13px; line-height: 1.5; color: var(--ink);
+  }
+
+  .top { display: flex; flex-direction: column; gap: 13px; }
+
+  /* ---------- Índice ---------- */
+  .toc { display: flex; flex-direction: column; gap: 2px; }
+  .toc a {
+    display: grid; grid-template-columns: 26px minmax(0, 1fr);
+    gap: 10px; align-items: baseline;
+    padding: 9px 2px; border-bottom: 1px solid var(--line);
+    color: var(--ink); text-decoration: none; font-size: 15px;
+  }
+  .toc a:first-child { border-top: 1px solid var(--line); }
+  .toc a span { font-family: var(--f-title); color: var(--gold); font-size: 15px; }
+  .toc a:hover b { color: var(--gold); }
+  .toc a:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+  .toc a em { font-style: normal; color: var(--muted); font-size: 13.5px; }
+
+  /* ---------- Seções ---------- */
+  section { display: flex; flex-direction: column; gap: 17px; min-width: 0; scroll-margin-top: 20px; }
+  .sec-head { display: grid; grid-template-columns: 38px minmax(0, 1fr); gap: 14px; align-items: start; }
+  .sec-num { font-family: var(--f-title); font-size: 29px; line-height: 1; color: var(--gold); padding-top: 2px; }
+  .sec-head > div { display: flex; flex-direction: column; gap: 6px; }
+
+  ul.bullets, ol.lista { margin: 0; padding-left: 21px; display: flex; flex-direction: column; gap: 8px; }
+  ul.bullets li::marker, ol.lista li::marker { color: var(--gold); }
+  ul.bullets li, ol.lista li { padding-left: 2px; max-width: 62ch; }
+  ol.lista { gap: 13px; }
+  ol.lista > li > b:first-child { color: var(--ink); }
+
+  /* ---------- Linha de arquivo ---------- */
+  .arquivos { display: flex; flex-direction: column; gap: 8px; }
+  .arq {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px 12px; align-items: center;
+    background: var(--sunken); border-radius: 10px; padding: 10px 12px;
+  }
+  .arq.pronto { background: var(--teal-wash); }
+  .arq-nome {
+    font-family: var(--f-mono); font-size: 14px; font-weight: 600; color: var(--ink);
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .arq-meta { grid-column: 1; font-size: 12px; color: var(--muted); }
+  .arq-meta b { font-family: var(--f-mono); font-weight: 600; color: var(--ink-2); }
+  .copiar {
+    grid-row: 1 / span 2; grid-column: 2;
+    font: inherit; font-size: 14px; font-weight: 600;
+    background: var(--gold); color: var(--on-gold);
+    border: none; border-radius: 9px; padding: 11px 18px;
+    cursor: pointer; white-space: nowrap; min-width: 112px;
+  }
+  .copiar[disabled] { opacity: .45; cursor: default; }
+  .copiar.ok { background: var(--teal); }
+  .copiar:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+  @media (max-width: 460px) {
+    .arq { grid-template-columns: minmax(0, 1fr); }
+    .copiar { grid-row: auto; grid-column: 1; width: 100%; }
+  }
+  .manual { margin-top: 6px; display: none; flex-direction: column; gap: 6px; }
+  .manual.on { display: flex; }
+  .manual textarea {
+    width: 100%; height: 90px; font-family: var(--f-mono); font-size: 11px;
+    border: 1px solid var(--gold); border-radius: 8px; padding: 8px;
+    background: var(--card); color: var(--ink); resize: vertical;
+  }
+
+  /* ---------- Avisos ---------- */
+  .nota {
+    display: flex; flex-direction: column; gap: 3px;
+    padding: 13px 15px; border-radius: 10px; font-size: 15px;
+    border-left: 3px solid var(--gold); background: var(--gold-wash); color: var(--ink-2);
+  }
+  .nota strong { color: var(--ink); font-weight: 600; }
+  .nota.cuidado { border-left-color: var(--bad); background: var(--bad-wash); color: var(--bad); }
+  .nota.cuidado strong { color: var(--bad); }
+  .nota.certo { border-left-color: var(--teal); background: var(--teal-wash); color: var(--ink-2); }
+
+  /* ---------- Tabela ---------- */
+  .tabela-wrap { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-size: 14.5px; min-width: 420px; }
+  th, td { text-align: left; padding: 10px 12px 10px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-size: 10.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+  td:first-child { font-weight: 600; }
+  td .sim { color: var(--teal); font-weight: 600; }
+  td .nao { color: var(--muted); font-weight: 600; }
+  .swatch {
+    display: inline-block; width: 13px; height: 13px; border-radius: 3px;
+    border: 1px solid var(--line); vertical-align: -2px; margin-right: 6px;
+  }
+
+  footer { font-size: 13px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 18px; }
+  html { scroll-behavior: smooth; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+</style>
+
+<div class="wrap">
+
+  <div class="top">
+    <div class="eyebrow">Apps Script · documentação técnica</div>
+    <h1>Guia do Prontuário</h1>
+    <p class="lead">O que o app faz, como ele conversa com o financeiro, como instalar, e tudo o que se muda sem mexer em código. Com os cinco arquivos prontos para copiar.</p>
+    <p class="small">Prontuário odontológico para iPad e celular, rodando dentro da conta Google dela: os dados numa planilha, as fotos no Drive dela, e o app é uma tela por cima disso. Custo zero, nenhum servidor, nenhum dado fora do Google.</p>
+  </div>
+
+  <nav class="toc" aria-label="Seções do guia">
+    <a href="#faz"><span>1</span><div><b>O que ele faz</b> <em>— as telas</em></div></a>
+    <a href="#encaixe"><span>2</span><div><b>O encaixe com o financeiro</b> <em>— o ponto principal</em></div></a>
+    <a href="#instalar"><span>3</span><div><b>Instalação</b> <em>— 11 passos, com os arquivos</em></div></a>
+    <a href="#diaadia"><span>4</span><div><b>O dia a dia</b></div></a>
+    <a href="#precos"><span>5</span><div><b>Mudar procedimentos e preços</b> <em>— sem código</em></div></a>
+    <a href="#whatsapp"><span>6</span><div><b>WhatsApp</b> <em>— dois caminhos, os dois desligados</em></div></a>
+    <a href="#limites"><span>7</span><div><b>O que esta arquitetura não faz</b></div></a>
+    <a href="#atualizar"><span>8</span><div><b>Atualizar o app depois</b></div></a>
+    <a href="#visual"><span>9</span><div><b>Identidade visual</b></div></a>
+    <a href="#tecnico"><span>10</span><div><b>Detalhes técnicos</b></div></a>
+  </nav>
+
+  <!-- ======================= 1 ======================= -->
+  <section id="faz">
+    <div class="sec-head"><div class="sec-num">1</div><div>
+      <h2>O que ele faz</h2>
+      <p>É o <strong>segundo</strong> app do consultório. O primeiro é o Controle Financeiro, que continua exatamente como está. Os dois conversam, mas são instalações separadas: dois ícones no iPad, cada um com o seu trabalho.</p>
+    </div></div>
+
+    <h3>Duas abas na barra de baixo</h3>
+    <ul class="bullets">
+      <li><b>Hoje</b> — a agenda do dia. Navega entre os dias, marca horário, e em cada paciente tem o botão <b>atender</b>, que já abre o atendimento com paciente e procedimento preenchidos. Marcando horário, ela digita o nome e toca em quem aparecer; se for paciente novo, aparece <b>+ Cadastrar [nome]</b> e ela resolve ali mesmo, sem sair da tela.</li>
+      <li><b>Pacientes</b> — busca e lista. Toca no nome e abre a ficha.</li>
+    </ul>
+
+    <h3>Dentro da ficha</h3>
+    <ul class="bullets">
+      <li>Nome, telefone, idade, origem, e um aviso vermelho se tiver alergia.</li>
+      <li>Quantos atendimentos e quanto já gerou.</li>
+      <li><b>Boca</b> — o odontograma com ponto dourado nos dentes já tratados. Toca no dente e ele mostra o que foi feito e quando.</li>
+      <li><b>Histórico</b> — cada atendimento com data, dentes, procedimento e valor.</li>
+      <li><b>Fotos</b> — antes, depois e registro, com miniatura.</li>
+      <li><b>Exportar</b> — o prontuário inteiro em PDF.</li>
+    </ul>
+
+    <h3>No atendimento</h3>
+    <ul class="bullets">
+      <li><b>Odontograma clicável.</b> Ela toca os dentes com a caneta; dá para marcar vários. Alterna entre <b>Adulto</b> (32 dentes) e <b>Criança</b> (20 decíduos) — e abre em Criança sozinho se o paciente tiver menos de 13 anos pela data de nascimento.</li>
+      <li>Procedimento, valor (sugerido pela tabela de preços), data, forma de recebimento e observações.</li>
+      <li><b>Rabiscar à mão</b> — campo de desenho opcional. A caneta tem pressão: o traço engrossa quando ela aperta. Vai salvo junto como imagem.</li>
+    </ul>
+  </section>
+
+  <!-- ======================= 2 ======================= -->
+  <section id="encaixe">
+    <div class="sec-head"><div class="sec-num">2</div><div>
+      <h2>O encaixe com o financeiro</h2>
+      <p>Quando ela salva um atendimento com valor de um paciente que <strong>paga direto para ela</strong>, a receita entra sozinha na planilha do financeiro. Ela não digita o mesmo valor duas vezes.</p>
+    </div></div>
+
+    <div class="nota">
+      <strong>A regra é regime de caixa: receita é o que cai na conta dela.</strong>
+    </div>
+
+    <div class="tabela-wrap">
+      <table>
+        <thead><tr><th>Origem do paciente</th><th>Vira receita?</th><th>Por quê</th></tr></thead>
+        <tbody>
+          <tr><td>Consultório próprio</td><td><span class="sim">Sim, na hora</span></td><td>o paciente paga a ela</td></tr>
+          <tr><td>Consultório da tia</td><td><span class="nao">Não</span></td><td>o dinheiro chega pelo pagamento semanal da tia</td></tr>
+          <tr><td>Parceria Smile</td><td><span class="nao">Não</span></td><td>o dinheiro chega pelo depósito mensal da Smile</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p>Para tia e Smile, ela lança o <strong>depósito</strong> no app financeiro quando ele cair na conta, como já faria. Se o prontuário também lançasse cada atendimento, o mesmo dinheiro seria contado duas vezes. A tela de atendimento avisa qual é o caso logo abaixo do valor, antes de salvar.</p>
+
+    <p class="small">Essa lista fica na aba <code>Config</code>, chave <code>origens_lancam_receita</code>. Se um dia a tia passar a cobrar direto do paciente, é escrever <code>Consultório próprio | Consultório da tia</code> ali — sem mexer em código.</p>
+
+    <h3>Como o lançamento sai</h3>
+    <div class="tabela-wrap">
+      <table>
+        <thead><tr><th>Coluna do financeiro</th><th>De onde vem</th></tr></thead>
+        <tbody>
+          <tr><td>Categoria</td><td>a <b>origem do paciente</b></td></tr>
+          <tr><td>Subcategoria</td><td>o <b>procedimento</b></td></tr>
+          <tr><td>Descrição</td><td>o <b>nome do paciente</b></td></tr>
+          <tr><td>Valor, Data, Forma</td><td>o que ela preencheu</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p>Isso funciona porque as subcategorias de receita que já existiam no app financeiro são exatamente a lista de procedimentos. Por isso <strong>o app financeiro não precisou de nenhuma alteração</strong> — ele nem sabe que o prontuário existe, só vê linhas novas chegando na aba Lançamentos.</p>
+
+    <div class="nota cuidado">
+      <strong>Apagar um atendimento também apaga a receita no financeiro.</strong>
+      <span>O app avisa na confirmação antes de apagar. O caminho inverso não existe: se ela apagar o lançamento pelo Painel do financeiro, o atendimento continua no prontuário — o que está certo, o procedimento aconteceu.</span>
+    </div>
+
+    <p class="small">A ligação é automática: o script acha a planilha <code>Consultório — Receitas e Despesas</code> pelo nome, no Drive dela. Se não achar, o prontuário funciona normalmente e avisa na tela que a receita não está sendo lançada.</p>
+  </section>
+
+  <!-- ======================= 3 ======================= -->
+  <section id="instalar">
+    <div class="sec-head"><div class="sec-num">3</div><div>
+      <h2>Instalação</h2>
+      <p>Uns 5 minutos, só uma vez. Instale o <strong>financeiro primeiro</strong>, na mesma conta Google: é a planilha dele que este app vai procurar.</p>
+    </div></div>
+
+    <ol class="lista">
+      <li><b>Novo projeto.</b> Abra <code>script.google.com</code> com a conta dela e clique em <b>Novo projeto</b>.</li>
+      <li><b>Renomeie</b> "Projeto sem título" para <code>Prontuário — Duo Vitta</code>. O travessão é <code>—</code>, não hífen: a planilha nasce com o nome do projeto.</li>
+      <li><b>Cole o <code>Código.gs</code></b> no arquivo que já vem aberto — Ctrl+A, Delete, Ctrl+V.</li>
+      <li><b>Crie os quatro HTML</b> no <b>+</b> ao lado de "Arquivos" → <b>HTML</b>. Digite só o nome; o editor acrescenta o <code>.html</code>. Apague o conteúdo padrão antes de colar.</li>
+    </ol>
+
+    <div class="arquivos">
+      <div class="arq" data-arq="Code.gs">
+        <div class="arq-nome">Código.gs</div>
+        <div class="arq-meta">1844 linhas · começa com <b>/**</b></div>
+        <button class="copiar" type="button" disabled>Carregando</button>
+      </div>
+      <div class="arq" data-arq="Index.html">
+        <div class="arq-nome">Index</div>
+        <div class="arq-meta">302 linhas · começa com <b>&lt;!DOCTYPE html&gt;</b></div>
+        <button class="copiar" type="button" disabled>Carregando</button>
+      </div>
+      <div class="arq" data-arq="Stylesheet.html">
+        <div class="arq-nome">Stylesheet</div>
+        <div class="arq-meta">880 linhas · começa com <b>&lt;style&gt;</b></div>
+        <button class="copiar" type="button" disabled>Carregando</button>
+      </div>
+      <div class="arq" data-arq="JavaScript.html">
+        <div class="arq-nome">JavaScript</div>
+        <div class="arq-meta">2027 linhas · começa com <b>&lt;script&gt;</b></div>
+        <button class="copiar" type="button" disabled>Carregando</button>
+      </div>
+      <div class="arq" data-arq="Logo.html">
+        <div class="arq-nome">Logo</div>
+        <div class="arq-meta">23 linhas · começa com <b>&lt;style&gt;</b></div>
+        <button class="copiar" type="button" disabled>Carregando</button>
+      </div>
+    </div>
+
+    <div class="nota cuidado">
+      <strong>Colar no arquivo errado é o engano mais comum aqui.</strong>
+      <span><code>Stylesheet</code> e <code>Logo</code> começam os dois com <code>&lt;style&gt;</code>. O <code>Logo</code> tem 23 linhas; o <code>Stylesheet</code>, 880. Confira a primeira linha de cada um depois de colar.</span>
+    </div>
+
+    <ol class="lista" start="5">
+      <li><b>Salve tudo</b> (Ctrl+S).</li>
+      <li><b>Confira o fuso do projeto:</b> engrenagem à esquerda (<b>Configurações do projeto</b>) → <b>Fuso horário</b> → <b>(GMT-03:00) São Paulo</b>. As datas dos atendimentos dependem disso, e tem de ser <em>antes</em> do próximo passo.</li>
+      <li><b>Crie a planilha e ligue no financeiro:</b> no seletor de função escolha <code>setup</code> e clique em <b>Executar</b>. O Google pede autorização: <b>Revisar permissões → a conta → Avançado → Acessar Prontuário (não seguro) → Permitir</b>. O aviso de "não verificado" é normal: é script pessoal, não publicado na loja.</li>
+    </ol>
+
+    <div class="nota cuidado">
+      <strong>A lista de permissões vem completa já nesta primeira vez.</strong>
+      <span>Inclui "conectar-se a um serviço externo" e "executar quando você não estiver presente". São do lembrete por WhatsApp: o Google pede tudo o que o código <em>pode</em> usar, mesmo com o WhatsApp desligado. <strong>Avise a Beatriz antes</strong>, para ela não se assustar. Nada sai para fora enquanto o WhatsApp não for configurado e ligado.</span>
+    </div>
+
+    <p>No registro de execução têm de aparecer <strong>três linhas</strong>: o link da planilha <code>Prontuário — Duo Vitta</code>, o <code>Financeiro encontrado e ligado: ...</code>, e <code>Fusos ok: America/Sao_Paulo.</code></p>
+
+    <ul class="bullets">
+      <li><b>Não achou o financeiro?</b> Copie o ID da planilha (o trecho entre <code>/d/</code> e <code>/edit</code> na URL) e rode <code>ligarFinanceiro('ID_AQUI')</code>.</li>
+      <li><b>ATENÇÃO sobre fuso?</b> Acerte onde ele indica e rode <code>setup</code> de novo. O esperado no fim é <code>Fusos ok</code>.</li>
+    </ul>
+
+    <ol class="lista" start="8">
+      <li><b>Publique o app:</b> <b>Implantar → Nova implantação</b> → engrenagem → <b>App da Web</b>. <em>Executar como:</em> <b>Eu</b>. <em>Quem pode acessar:</em> <b>Somente eu</b> — aqui não é conveniência, é prontuário, dado de saúde. Nem a planilha nem o link abrem em outra conta, mesmo que o endereço vaze. Copie a <b>URL do app da Web</b>.</li>
+      <li><b>No iPad dela:</b> abra a URL no Safari → <b>Compartilhar → Adicionar à Tela de Início</b>. Vira ícone, abre em tela cheia, sem barra de navegador. Vale repetir no iPhone.</li>
+      <li><b>Primeiro teste, no iPad:</b> cadastre um paciente de teste, suba uma foto e confira se a miniatura aparece na grade; feche e abra a ficha e confira outra vez. É o ponto que depende do Safari do iPad e não dá para testar no computador. Depois apague o paciente de teste.</li>
+      <li><b>Atualize também o app financeiro.</b> O <code>Code.gs</code> dele mudou duas vezes: ganhou o <code>nextRow_</code>, que faz a aba Lançamentos crescer em vez de quebrar no lançamento 1000, e o <code>abrirPlanilhaSalva_</code>, que impede uma falha passageira do Google de trocar a planilha dela por uma vazia.</li>
+    </ol>
+
+    <div class="nota cuidado">
+      <strong>Na conta dela, o financeiro se atualiza — nunca se reinstala.</strong>
+      <span>Projeto novo criaria uma segunda planilha com o mesmo nome e o histórico dela ficaria de fora. E pior: o prontuário acha a planilha <em>pelo nome</em>, e com duas iguais pode gravar na vazia. No projeto existente: cole o <code>Code.gs</code> novo → Ctrl+S → <b>Implantar → Gerenciar implantações → lápis → Nova versão → Implantar</b>. Não pede permissão nova.</span>
+    </div>
+  </section>
+
+  <!-- ======================= 4 ======================= -->
+  <section id="diaadia">
+    <div class="sec-head"><div class="sec-num">4</div><div>
+      <h2>O dia a dia</h2>
+    </div></div>
+    <ul class="bullets">
+      <li><b>Atender quem está na agenda:</b> aba Hoje → <b>atender</b> no paciente. Abre com paciente e procedimento prontos; ela marca os dentes, confere o valor e salva. O horário fica <em>atendido</em>.</li>
+      <li><b>Atender quem chegou sem horário:</b> aba Pacientes → nome → <b>Novo atendimento</b>.</li>
+      <li><b>Marcar horário com quem acabou de chamar no WhatsApp:</b> aba Hoje → <b>Marcar horário</b> → digita o nome. Já cadastrado aparece na lista. Novo: <b>+ Cadastrar [nome]</b>, telefone e origem, e salva — cadastro e horário entram juntos. O resto da ficha ela completa quando o paciente chegar.</li>
+      <li><b>Paciente novo com ficha completa:</b> aba Pacientes → <b>Novo paciente</b>. O <b>telefone</b> importa porque é por ele que o lembrete sai, quando for ligado — e pode ser preenchido depois de marcar o horário. A <b>origem</b> importa mais: é ela que decide se o atendimento entra como receita.</li>
+      <li><b>Foto antes/depois:</b> na ficha, escolhe <b>Antes</b>, <b>Depois</b> ou <b>Registro</b> e toca em <b>Escolher foto</b>. A imagem é reduzida no próprio aparelho antes de subir — é o que mantém o upload rápido no 4G.</li>
+      <li><b>Errou um atendimento?</b> No histórico, cada linha tem um <b>✕</b>. Se tinha valor, a confirmação avisa que a receita também sai do financeiro.</li>
+    </ul>
+  </section>
+
+  <!-- ======================= 5 ======================= -->
+  <section id="precos">
+    <div class="sec-head"><div class="sec-num">5</div><div>
+      <h2>Mudar procedimentos e preços</h2>
+      <p>Nada de hard-code no que ela deveria controlar. Abra a planilha <code>Prontuário — Duo Vitta</code>, aba <b>Preços</b>.</p>
+    </div></div>
+
+    <ul class="bullets">
+      <li>O app sugere o valor quando ela escolhe o procedimento, e ela pode mudar na hora. Valor <b>0</b> significa "não sugere nada, ela digita".</li>
+      <li>Para criar um procedimento novo, acrescente uma linha.</li>
+    </ul>
+
+    <div class="nota cuidado">
+      <strong>Mantenha os nomes iguais às subcategorias de receita do financeiro.</strong>
+      <span>Se divergirem, a receita continua sendo lançada, mas cai numa subcategoria que o Painel do financeiro não reconhece. Criou procedimento novo aqui? Crie a subcategoria lá também.</span>
+    </div>
+
+    <p>O valor sugerido acompanha a troca de procedimento: Limpeza (R$ 500) e depois Restauração → o campo vira R$ 350. Se ela tiver digitado um valor à mão, ele fica — o app só troca o que ele mesmo preencheu.</p>
+
+    <p>Na aba <b>Config</b> ficam os ajustes: quais origens viram receita, antecedência do lembrete, a forma de recebimento que já vem marcada, se o cartão de lembretes aparece (<code>lembrete_preparado</code>) e o texto da mensagem (<code>lembrete_texto</code>).</p>
+  </section>
+
+  <!-- ======================= 6 ======================= -->
+  <section id="whatsapp">
+    <div class="sec-head"><div class="sec-num">6</div><div>
+      <h2>WhatsApp: dois caminhos, e os dois desligados</h2>
+      <p>O app tem dois jeitos de mandar o lembrete de 24 horas, e <strong>nenhum dos dois sai ligado</strong> na instalação dela.</p>
+    </div></div>
+
+    <div class="nota">
+      <strong>Por que o preparado nasce desligado (decisão de 03/12).</strong>
+      <span>Ela ainda não respondeu por qual número os lembretes saem — pergunta 1 da proposta — e o primeiro dia dela tem que ter o mínimo de coisa na tela. Entregar ligado antecipa uma decisão que é dela.</span>
+    </div>
+
+    <div class="nota certo">
+      <strong>Ligar depois não exige reinstalar nem republicar.</strong>
+      <span>É trocar <code>lembrete_preparado</code> para <code>sim</code> na aba Config e recarregar o app. O <code>getConfig_()</code> lê a planilha a cada chamada, sem cache. E a configuração é <strong>por planilha</strong>: a instalação de teste pode ter o cartão ligado e a dela desligado, com o mesmo <code>Code.gs</code> nas duas.</span>
+    </div>
+
+    <h3>Preparado: ela toca, o WhatsApp abre escrito</h3>
+    <p>É o caminho recomendado, e o único que funciona sem mais nada configurado. Com <code>lembrete_preparado = sim</code>, na tela <b>Hoje</b>, acima da agenda, aparece um cartão dourado com quem tem consulta de agora até o fim de amanhã e ainda não recebeu lembrete. Cada linha tem um botão <b>enviar</b>: ela toca, o WhatsApp dela abre com o texto já escrito e ela aperta enviar.</p>
+    <p>Sai do número dela, o paciente responde para ela, custo zero, nada passa pela Meta e não há template para aprovar. <strong>O app não envia nada sozinho</strong> nesse caminho.</p>
+
+    <ul class="bullets">
+      <li>O texto sai da chave <code>lembrete_texto</code>. As variáveis são <code>{nome}</code> (primeiro nome), <code>{data}</code>, <code>{hora}</code> e <code>{procedimento}</code>. Variável escrita errado aparece na própria mensagem, em vez de virar <code>undefined</code> na frente do paciente.</li>
+      <li>Tocar em enviar marca a hora na coluna <b>Confirmação enviada</b> da aba Agenda. Ao lado aparece <b>desfazer</b> — porque o app sabe que ela tocou no link, não que ela apertou enviar dentro do WhatsApp.</li>
+      <li>Paciente sem telefone aparece no cartão do mesmo jeito, com <b>falta o telefone</b> e um atalho para a ficha. Esconder em silêncio é como o paciente fica sem lembrete e ninguém descobre.</li>
+      <li>A janela é <b>de agora até o fim do dia de amanhã</b>, maior que a do robô de propósito: ela abre o app uma vez por dia, e com a janela justa a consulta das 10h de amanhã ainda não teria entrado às 8h da manhã.</li>
+      <li>O link é um <code>wa.me</code>, e o <code>Index.html</code> tem <code>&lt;base target="_top"&gt;</code>, que faz ele abrir fora do iframe. Funciona melhor no celular; no iPad sem WhatsApp, abre a versão web.</li>
+    </ul>
+
+    <h3>Automático pela Meta: pronto e desligado</h3>
+    <p>O código da Cloud API já está pronto e desligado. Só vale ligar se ela quiser o envio sem o toque dela, e tem custo por mensagem.</p>
+    <p class="small">Sobre o número: existe a <b>coexistência</b> da Meta, em que o mesmo número funciona no WhatsApp Business e na API ao mesmo tempo — então não é verdade que usar a API queima o número. Mas a coexistência <b>não é self-service</b>: a Meta aprova cada fornecedor, o caminho prático é entrar por um parceiro (360dialog, Zenvia, Wati) que cobra mensalidade, e <b>não foi possível confirmar na documentação oficial</b> se está disponível no Brasil. A alternativa sem parceiro é um chip novo, e aí ninguém lê o que o paciente responder.</p>
+
+    <p>Quando ela decidir, são três passos:</p>
+    <ol class="lista">
+      <li>Criar a conta no <b>WhatsApp Business Platform</b>, pegar o <em>token</em> e o <em>Phone Number ID</em>, e cadastrar um template de categoria <b>Utility</b> com três variáveis, nesta ordem — nome, data, hora. <b>Se ela escolher o chip novo, o texto não pode pedir "responda esta mensagem"</b>: ninguém veria a resposta.</li>
+      <li>No editor, rodar uma vez:
+        <pre>configurarWhatsApp('TOKEN', 'PHONE_NUMBER_ID', 'nome_do_template')
+instalarRobo()</pre>
+        <span class="small"><code>instalarRobo()</code> cria o gatilho de hora em hora. Rodar de novo não duplica: apaga o antigo antes.</span></li>
+      <li>Na aba <b>Config</b>, <code>whatsapp_ativo</code> para <b>sim</b> — e <code>lembrete_preparado</code> para <b>não</b>, senão o cartão fica pedindo um toque que o robô vai dar sozinho na hora seguinte.</li>
+    </ol>
+
+    <p class="small">Para testar antes de soltar nos pacientes: <code>testarWhatsApp('11999998888')</code> manda uma mensagem na hora. Depois de ligado, o robô roda de hora em hora e cada consulta recebe a mensagem <b>entre 23 e 24 horas antes</b>.</p>
+
+    <h3>O que vale para os dois caminhos</h3>
+    <ul class="bullets">
+      <li>Cada horário recebe <b>uma única</b> mensagem. Os dois acham a linha da agenda <b>pelo ID</b> na hora de gravar, nunca pela posição.</li>
+      <li>O telefone e o nome vêm do <b>cadastro atual</b>, não da cópia feita ao marcar.</li>
+      <li><code>sem telefone</code> e <code>erro: ...</code> <b>voltam para a fila</b>, enquanto a consulta estiver dentro da janela.</li>
+      <li>Mudar data ou hora limpa a marca e devolve o horário para a fila.</li>
+      <li>Horário <b>Cancelado</b> ou <b>Atendido</b> não recebe lembrete.</li>
+    </ul>
+
+    <div class="nota">
+      <strong>"Lembrete enviado" não é confirmação do paciente.</strong>
+      <span>É a hora em que a mensagem saiu. O app não lê respostas: registrar o "sim, confirmo" exigiria um endereço público para a Meta entregar as respostas, o que não combina com o "Somente eu" que protege este app. As respostas chegam normalmente no WhatsApp do número usado.</span>
+    </div>
+  </section>
+
+  <!-- ======================= 7 ======================= -->
+  <section id="limites">
+    <div class="sec-head"><div class="sec-num">7</div><div>
+      <h2>O que esta arquitetura não faz</h2>
+      <p>Vale ela saber antes de se acostumar.</p>
+    </div></div>
+    <ul class="bullets">
+      <li><b>Não funciona offline.</b> Se a internet do consultório cair, o app não abre.</li>
+      <li><b>Cada salvamento leva 1 a 2 segundos</b> — é a latência do Apps Script. O app carrega tudo de uma vez ao abrir para ela sentir isso o mínimo possível, mas não é instantâneo como app nativo.</li>
+      <li><b>O Drive dela tem 15 GB no plano grátis.</b> Com as fotos comprimidas (uns 400 KB cada), dá anos. Fotografando em alta resolução sem parar, um dia enche.</li>
+      <li><b>Não tem assinatura digital ICP-Brasil.</b> Para equivalência jurídica plena ao prontuário de papel, o padrão é assinatura com certificado. Muita clínica roda sem, mas é decisão dela, tomada sabendo.</li>
+      <li><b>O suporte é a gente.</b> É a troca por ter um app que faz exatamente o que ela quer, sem as 40 telas dos programas prontos.</li>
+    </ul>
+  </section>
+
+  <!-- ======================= 8 ======================= -->
+  <section id="atualizar">
+    <div class="sec-head"><div class="sec-num">8</div><div>
+      <h2>Atualizar o app depois</h2>
+      <p>Se algum dos cinco arquivos mudar, cole o conteúdo novo por cima do arquivo correspondente e faça <b>Implantar → Gerenciar implantações → lápis → Versão: Nova versão → Implantar</b>. A URL continua a mesma e os dados não são afetados.</p>
+    </div></div>
+
+    <div class="arquivos">
+      <div class="arq" data-arq="Code.gs">
+        <div class="arq-nome">Código.gs</div>
+        <div class="arq-meta">1844 linhas · começa com <b>/**</b></div>
+        <button class="copiar" type="button" disabled>Carregando</button>
+      </div>
+      <div class="arq" data-arq="Index.html">
+        <div class="arq-nome">Index</div>
+        <div class="arq-meta">302 linhas · começa com <b>&lt;!DOCTYPE html&gt;</b></div>
+        <button class="copiar" type="button" disabled>Carregando</button>
+      </div>
+      <div class="arq" data-arq="Stylesheet.html">
+        <div class="arq-nome">Stylesheet</div>
+        <div class="arq-meta">880 linhas · começa com <b>&lt;style&gt;</b></div>
+        <button class="copiar" type="button" disabled>Carregando</button>
+      </div>
+      <div class="arq" data-arq="JavaScript.html">
+        <div class="arq-nome">JavaScript</div>
+        <div class="arq-meta">2027 linhas · começa com <b>&lt;script&gt;</b></div>
+        <button class="copiar" type="button" disabled>Carregando</button>
+      </div>
+      <div class="arq" data-arq="Logo.html">
+        <div class="arq-nome">Logo</div>
+        <div class="arq-meta">23 linhas · começa com <b>&lt;style&gt;</b></div>
+        <button class="copiar" type="button" disabled>Carregando</button>
+      </div>
+    </div>
+
+    <div class="nota certo">
+      <strong>Enquanto estiver mexendo, use a URL <code>/dev</code>.</strong>
+      <span><b>Implantar → Testar implantações</b> dá uma URL terminada em <code>/dev</code>, que roda sempre o código salvo mais recente, sem precisar criar versão nova a cada ajuste. A <code>/exec</code> é a definitiva, a que fica no iPad dela.</span>
+    </div>
+
+    <div class="nota cuidado">
+      <strong>Erro de autorização depois de uma atualização?</strong>
+      <span>Quando uma permissão nova entra (Drive, gatilhos, chamadas externas), o Google exige autorizar de novo. Para resolver: no editor, selecione a função <code>setup</code>, clique em <b>Executar</b>, autorize na tela que aparecer, e só então publique a nova versão.</span>
+    </div>
+  </section>
+
+  <!-- ======================= 9 ======================= -->
+  <section id="visual">
+    <div class="sec-head"><div class="sec-num">9</div><div>
+      <h2>Identidade visual</h2>
+      <p>A mesma do app financeiro, de propósito: os dois ícones no iPad têm que parecer o mesmo sistema. Cores e fontes saíram do site duovittaodontologia.com.br.</p>
+    </div></div>
+
+    <div class="tabela-wrap">
+      <table>
+        <thead><tr><th>Papel</th><th>Claro</th><th>Escuro</th></tr></thead>
+        <tbody>
+          <tr><td>Ouro institucional</td><td><span class="swatch" style="background:#AC7730"></span><code>#AC7730</code></td><td><span class="swatch" style="background:#D9A85C"></span><code>#D9A85C</code></td></tr>
+          <tr><td>Fundo / cartão</td><td><span class="swatch" style="background:#FBF8F1"></span><code>#FBF8F1</code> / <code>#FDFBF6</code></td><td><span class="swatch" style="background:#141210"></span><code>#141210</code> / <code>#1E1B17</code></td></tr>
+          <tr><td>Tinta do texto</td><td><span class="swatch" style="background:#303030"></span><code>#303030</code></td><td><span class="swatch" style="background:#F5F1EA"></span><code>#F5F1EA</code></td></tr>
+          <tr><td>Alerta de alergia</td><td><span class="swatch" style="background:#C0392B"></span><code>#C0392B</code></td><td><span class="swatch" style="background:#E8705F"></span><code>#E8705F</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p>Fontes: <b>Lustria</b> nos títulos e <b>DM Sans</b> no resto. O app acompanha o tema do aparelho sozinho.</p>
+
+    <div class="nota">
+      <strong>Uma exceção de propósito: a área de rabisco é clara nos dois temas.</strong>
+      <span>O traço é tinta escura e o PNG salvo tem fundo branco, então a tela precisa combinar com o arquivo — senão, no tema escuro, ela desenharia no invisível.</span>
+    </div>
+
+    <p class="small">O logotipo fica no <code>Logo.html</code>, embutido na própria página, então carrega na hora e continua funcionando mesmo que o site saia do ar.</p>
+  </section>
+
+  <!-- ======================= 10 ======================= -->
+  <section id="tecnico">
+    <div class="sec-head"><div class="sec-num">10</div><div>
+      <h2>Detalhes técnicos</h2>
+    </div></div>
+    <ul class="bullets">
+      <li>A planilha tem seis abas: <b>Pacientes</b>, <b>Procedimentos</b> (um atendimento por linha), <b>Fotos</b>, <b>Agenda</b>, <b>Preços</b> e <b>Config</b>.</li>
+      <li><b>Apagar um atendimento que veio da agenda devolve o horário</b> para "Marcado", e o botão atender volta. O vínculo está na coluna <b>Horário ID</b> da aba Procedimentos. Horário cancelado nesse meio-tempo fica cancelado.</li>
+      <li>As colunas <b>ID</b> são como os botões de excluir acham a linha certa. <b>Não mexa nelas.</b> O prefixo diz o tipo — <code>P</code> paciente, <code>A</code> atendimento, <code>F</code> foto, <code>H</code> horário — e a coluna <b>Lançamento ID</b> guarda o <code>L...</code> da linha no financeiro.</li>
+      <li>As fotos ficam no Drive em <b>Prontuário — Fotos</b>, numa subpasta por paciente. Apagar uma foto manda o arquivo para a lixeira, não apaga de vez: 30 dias de arrependimento.</li>
+      <li>As miniaturas vão para a tela em <b>lotes de 40</b>: cada uma viaja como data URL e a resposta do Apps Script tem limite. A ficha com 95 fotos carrega em três idas.</li>
+      <li>Cada foto gera uma <b>miniatura</b> de 320px (uns 15 KB) em <code>_miniaturas</code>, entregue pelo próprio script. O app <b>não</b> aponta a imagem direto para o Drive porque roda num iframe em <code>googleusercontent.com</code>, e o Safari do iPad não manda o cookie de login do Google para outro domínio: a foto privada voltaria quebrada.</li>
+      <li><b>As abas crescem sozinhas.</b> Uma aba nova nasce com 1000 linhas; quando enche, o script acrescenta 500 com a mesma formatação. Sem isso, a gravação número 1000 daria erro.</li>
+      <li>O <code>setup()</code> acerta o fuso da planilha do prontuário para o do projeto e avisa no log se o projeto ou a planilha do financeiro estiverem em outro fuso.</li>
+      <li><b>Se a planilha for apagada de vez</b>, o app mostra "Não consegui abrir a planilha agora". Ele <b>não cria outra sozinho</b>, de propósito: antes, uma falha passageira do Google bastava para trocar a planilha dela por uma vazia. Para recomeçar: <b>Configurações do projeto → Propriedades do script</b> → apague <code>SPREADSHEET_ID</code> → rode <code>setup()</code>.</li>
+      <li><b>Salvar de novo não duplica.</b> O atendimento leva um ID criado no aparelho quando a tela abre; se a resposta se perder e ela tocar em salvar outra vez, o servidor reconhece e não grava de novo — nem o atendimento, nem a receita.</li>
+      <li>Os PDFs vão para <b>Prontuários — PDF</b>, como <code>prontuario-&lt;nome&gt; (&lt;ID&gt;).pdf</code>. O ID está no nome para dois pacientes de mesmo nome não dividirem o arquivo.</li>
+      <li>O app pede, já no primeiro <code>setup()</code>: <b>planilhas</b>, <b>Drive</b>, <b>chamadas externas</b> e <b>gatilhos</b>. Os dois últimos são do lembrete automático, e o Google pede todos de uma vez porque olha o que o código pode usar. <b>Ela vai ver essas permissões mesmo com tudo desligado.</b></li>
+      <li>A caneta usa Pointer Events, que no Safari do iPad entregam a pressão real da Apple Pencil, e <code>getCoalescedEvents()</code>, que recupera os pontos agrupados entre dois quadros — sem isso, um traço rápido sai poligonal. A palma apoiada é descartada por largura do toque.</li>
+      <li>Dentição em notação <b>FDI</b>: permanentes 11–48, decíduos 51–85.</li>
+    </ul>
+  </section>
+
+  <footer>Prontuário — Duo Vitta · guia técnico · código de 3 de dezembro de 2026</footer>
+</div>
+
+<script>
+  (function () {
+    'use strict';
+
+    /* Os códigos são publicados ao lado desta página e buscados por fetch, em
+       vez de embutidos: 180 KB embutidos tornariam o HTML ilegível. */
+    var ARQUIVOS = {
+      'Code.gs':         { url: 'src/Code.gs',         inicio: '/**' },
+      'Index.html':      { url: 'src/Index.html',      inicio: '<!DOCTYPE html>' },
+      'Stylesheet.html': { url: 'src/Stylesheet.html', inicio: '<style>' },
+      'JavaScript.html': { url: 'src/JavaScript.html', inicio: '<script>' },
+      'Logo.html':       { url: 'src/Logo.html',       inicio: '<style>' }
+    };
+
+    var conteudo = {};
+
+    /* Cada arquivo aparece em DOIS lugares — instalação e atualização — então
+       tudo aqui percorre todas as linhas, nunca a primeira de cada nome. */
+    function linhasDe(nome) {
+      return Array.prototype.slice.call(
+        document.querySelectorAll('.arq[data-arq="' + nome + '"]'));
+    }
+
+    function caixaManual(linha, texto) {
+      var box = linha.querySelector('.manual');
+      if (!box) {
+        box = document.createElement('div');
+        box.className = 'manual';
+        var p = document.createElement('div');
+        p.className = 'arq-meta';
+        p.textContent = 'O navegador não deixou copiar sozinho. O texto está selecionado — aperte Ctrl+C.';
+        var ta = document.createElement('textarea');
+        ta.setAttribute('aria-label', 'Código para copiar à mão');
+        box.appendChild(p);
+        box.appendChild(ta);
+        linha.appendChild(box);
+      }
+      var area = box.querySelector('textarea');
+      area.value = texto;
+      box.classList.add('on');
+      area.focus();
+      area.select();
+    }
+
+    Object.keys(ARQUIVOS).forEach(function (nome) {
+      var info = ARQUIVOS[nome];
+      var linhas = linhasDe(nome);
+      if (!linhas.length) return;
+
+      /* Carregado de antemão para o clique poder escrever na área de
+         transferência de forma síncrona: depois de um await, o Safari já não
+         considera o toque como gesto do usuário e recusa a escrita. */
+      fetch(info.url)
+        .then(function (r) {
+          if (!r.ok) throw new Error('HTTP ' + r.status);
+          return r.text();
+        })
+        .then(function (texto) {
+          // Confere que veio o arquivo certo e inteiro, não um pedaço.
+          if (texto.indexOf(info.inicio) !== 0) throw new Error('começo inesperado');
+          conteudo[nome] = texto;
+          linhas.forEach(function (linha) {
+            var botao = linha.querySelector('.copiar');
+            botao.disabled = false;
+            botao.textContent = 'Copiar';
+            linha.classList.add('pronto');
+          });
+        })
+        .catch(function (e) {
+          linhas.forEach(function (linha) {
+            var botao = linha.querySelector('.copiar');
+            botao.textContent = 'Não carregou';
+            botao.disabled = true;
+            var aviso = document.createElement('div');
+            aviso.className = 'arq-meta';
+            aviso.style.color = 'var(--bad)';
+            aviso.textContent = 'Não consegui carregar este arquivo (' + e.message +
+              '). Copie direto do arquivo na pasta do projeto.';
+            linha.appendChild(aviso);
+          });
+        });
+
+      linhas.forEach(function (linha) {
+        var botao = linha.querySelector('.copiar');
+        botao.addEventListener('click', function () {
+          var texto = conteudo[nome];
+          if (!texto) return;
+
+          function deuCerto() {
+            botao.textContent = 'Copiado ✓';
+            botao.classList.add('ok');
+            var box = linha.querySelector('.manual');
+            if (box) box.classList.remove('on');
+            window.setTimeout(function () {
+              botao.textContent = 'Copiar';
+              botao.classList.remove('ok');
+            }, 2400);
+          }
+
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(texto).then(deuCerto, function () {
+              caixaManual(linha, texto);
+            });
+          } else {
+            caixaManual(linha, texto);
+          }
+        });
+      });
+    });
+  })();
+</script>

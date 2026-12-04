@@ -1,0 +1,881 @@
+<script>
+(function () {
+  'use strict';
+
+  var MONTHS = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho',
+                'Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+  var MONTHS_SHORT = ['jan','fev','mar','abr','mai','jun',
+                      'jul','ago','set','out','nov','dez'];
+
+  var fmtFull = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+  var fmtShort = new Intl.NumberFormat('pt-BR', {
+    style: 'currency', currency: 'BRL', minimumFractionDigits: 0, maximumFractionDigits: 0
+  });
+
+  // Categorias que já abrem expandidas no painel (o motivo principal dos subgrupos).
+  var AUTO_EXPAND = ['Material de atendimento'];
+
+  var state = {
+    options: null,
+    tipo: 'Despesa',
+    categoria: null,
+    subcategoria: null,
+    forma: null,
+    entries: null,
+    period: null,          // 'M:2026-11' ou 'Y:2026'
+    expanded: {},
+    lastSaved: null,
+    loading: false
+  };
+
+  var $ = function (id) { return document.getElementById(id); };
+
+  /* ============================================================
+     Utilidades
+     ============================================================ */
+
+  function parseMoney(raw) {
+    var s = String(raw || '').trim().replace(/R\$/g, '').replace(/\s/g, '');
+    if (!s) return NaN;
+    if (s.indexOf(',') > -1) {
+      s = s.replace(/\./g, '').replace(',', '.');
+    } else if (/^\d{1,3}(\.\d{3})+$/.test(s)) {
+      s = s.replace(/\./g, ''); // "1.250" = mil duzentos e cinquenta
+    }
+    return Number(s);
+  }
+
+  function todayISO() {
+    var d = new Date();
+    var m = String(d.getMonth() + 1).padStart(2, '0');
+    var day = String(d.getDate()).padStart(2, '0');
+    return d.getFullYear() + '-' + m + '-' + day;
+  }
+
+  function monthLabel(key) {
+    var p = key.split('-');
+    return MONTHS[Number(p[1]) - 1] + ' de ' + p[0];
+  }
+
+  function monthLabelShort(key) {
+    var p = key.split('-');
+    return MONTHS_SHORT[Number(p[1]) - 1];
+  }
+
+  function dateLabel(iso) {
+    var p = iso.split('-');
+    return p[2] + '/' + p[1];
+  }
+
+  function escapeHtml(str) {
+    return String(str == null ? '' : str)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+
+  var toastTimer;
+  function showToast(msg) {
+    var el = $('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.classList.remove('show'); }, 2600);
+  }
+
+  function errMsg(err) {
+    return (err && err.message) ? err.message : 'tente de novo';
+  }
+
+  /* ============================================================
+     Abas
+     ============================================================ */
+
+  function switchTab(viewId) {
+    var views = document.querySelectorAll('.view');
+    for (var i = 0; i < views.length; i++) views[i].classList.remove('active');
+    $(viewId).classList.add('active');
+
+    var btns = document.querySelectorAll('nav.tabbar button');
+    for (var j = 0; j < btns.length; j++) {
+      btns[j].classList.toggle('active', btns[j].dataset.view === viewId);
+    }
+    window.scrollTo(0, 0);
+    if (viewId === 'view-dashboard') refreshDashboard();
+  }
+
+  $('tab-add').addEventListener('click', function () { switchTab('view-add'); });
+  $('tab-dashboard').addEventListener('click', function () { switchTab('view-dashboard'); });
+
+  /* ============================================================
+     Formulário
+     ============================================================ */
+
+  function renderPills(containerId, items, selected, onSelect) {
+    var container = $(containerId);
+    container.innerHTML = '';
+    items.forEach(function (item) {
+      var pill = document.createElement('button');
+      pill.type = 'button';
+      pill.className = 'pill' + (item === selected ? ' active' : '');
+      pill.textContent = item;
+      pill.addEventListener('click', function () {
+        var all = container.querySelectorAll('.pill');
+        for (var i = 0; i < all.length; i++) all[i].classList.remove('active');
+        pill.classList.add('active');
+        onSelect(item);
+      });
+      container.appendChild(pill);
+    });
+  }
+
+  function currentCategories() {
+    return (state.options && state.options[state.tipo]) || [];
+  }
+
+  function categoryByName(name) {
+    var list = currentCategories();
+    for (var i = 0; i < list.length; i++) if (list[i].nome === name) return list[i];
+    return null;
+  }
+
+  function renderCategories() {
+    var names = currentCategories().map(function (c) { return c.nome; });
+    renderPills('category-pills', names, state.categoria, function (name) {
+      state.categoria = name;
+      state.subcategoria = null;
+      renderSubcategories();
+    });
+    renderSubcategories();
+  }
+
+  function renderSubcategories() {
+    var field = $('field-subcategoria');
+    var cat = state.categoria ? categoryByName(state.categoria) : null;
+
+    if (!cat || !cat.subs.length) {
+      field.hidden = true;
+      $('subcategory-pills').innerHTML = '';
+      return;
+    }
+    field.hidden = false;
+    renderPills('subcategory-pills', cat.subs, state.subcategoria, function (v) {
+      state.subcategoria = v;
+    });
+  }
+
+  function setTipo(tipo) {
+    state.tipo = tipo;
+    state.categoria = null;
+    state.subcategoria = null;
+
+    $('seg-receita').classList.toggle('active', tipo === 'Receita');
+    $('seg-despesa').classList.toggle('active', tipo === 'Despesa');
+    $('seg-receita').setAttribute('aria-pressed', String(tipo === 'Receita'));
+    $('seg-despesa').setAttribute('aria-pressed', String(tipo === 'Despesa'));
+
+    $('label-categoria').textContent = tipo === 'Receita' ? 'De onde veio' : 'Categoria';
+    $('label-forma').textContent = tipo === 'Receita' ? 'Como recebeu' : 'Como pagou';
+    $('input-descricao').placeholder = tipo === 'Receita'
+      ? 'Paciente, convênio, nota...'
+      : 'Fornecedor, nota, observação...';
+
+    renderCategories();
+  }
+
+  $('seg-receita').addEventListener('click', function () { setTipo('Receita'); });
+  $('seg-despesa').addEventListener('click', function () { setTipo('Despesa'); });
+
+  $('btn-hoje').addEventListener('click', function () {
+    $('input-data').value = todayISO();
+  });
+
+  $('input-valor').addEventListener('keydown', function (ev) {
+    if (ev.key === 'Enter') { ev.preventDefault(); $('btn-submit').click(); }
+  });
+
+  function submit() {
+    var valor = parseMoney($('input-valor').value);
+    var data = $('input-data').value;
+    var cat = state.categoria ? categoryByName(state.categoria) : null;
+
+    if (!(valor > 0))        return showToast('Informe o valor');
+    if (!state.categoria)    return showToast(state.tipo === 'Receita' ? 'Escolha de onde veio' : 'Escolha a categoria');
+    if (cat && cat.subs.length && !state.subcategoria) return showToast('Escolha a subcategoria');
+    if (!data)               return showToast('Informe a data');
+
+    var btn = $('btn-submit');
+    btn.disabled = true;
+    btn.textContent = 'Salvando...';
+
+    var payload = {
+      tipo: state.tipo,
+      categoria: state.categoria,
+      subcategoria: state.subcategoria || '',
+      descricao: $('input-descricao').value.trim(),
+      valor: valor,
+      data: data,
+      forma: state.forma || ''
+    };
+
+    google.script.run
+      .withSuccessHandler(function (res) {
+        btn.disabled = false;
+        btn.textContent = 'Salvar';
+        showToast(state.tipo === 'Receita' ? 'Receita salva' : 'Despesa salva');
+
+        state.lastSaved = {
+          id: res && res.id,
+          label: payload.categoria + (payload.subcategoria ? ' · ' + payload.subcategoria : ''),
+          valor: valor
+        };
+        renderLastSaved();
+
+        // Mantém tipo/categoria para lançar vários seguidos.
+        $('input-valor').value = '';
+        $('input-descricao').value = '';
+        state.entries = null;
+        $('input-valor').focus();
+      })
+      .withFailureHandler(function (err) {
+        btn.disabled = false;
+        btn.textContent = 'Salvar';
+        showToast('Não salvou: ' + errMsg(err));
+      })
+      .addEntry(payload);
+  }
+
+  $('btn-submit').addEventListener('click', submit);
+
+  function renderLastSaved() {
+    var box = $('last-saved');
+    if (!state.lastSaved) { box.hidden = true; return; }
+
+    box.hidden = false;
+    box.innerHTML = '';
+
+    var text = document.createElement('span');
+    text.textContent = 'Salvo: ' + state.lastSaved.label + ' — ' + fmtFull.format(state.lastSaved.valor);
+    box.appendChild(text);
+
+    var undo = document.createElement('button');
+    undo.type = 'button';
+    undo.textContent = 'Desfazer';
+    undo.addEventListener('click', function () {
+      var id = state.lastSaved && state.lastSaved.id;
+      if (!id) return;
+      undo.disabled = true;
+      google.script.run
+        .withSuccessHandler(function () {
+          showToast('Lançamento desfeito');
+          state.lastSaved = null;
+          state.entries = null;
+          renderLastSaved();
+        })
+        .withFailureHandler(function (err) {
+          undo.disabled = false;
+          showToast('Não deu para desfazer: ' + errMsg(err));
+        })
+        .deleteEntry(id);
+    });
+    box.appendChild(undo);
+  }
+
+  /* ============================================================
+     Painel — dados
+     ============================================================ */
+
+  function loadEntries(callback) {
+    if (state.entries) return callback();
+    if (state.loading) return;
+    state.loading = true;
+    renderLoading();
+
+    google.script.run
+      .withSuccessHandler(function (data) {
+        state.loading = false;
+        state.entries = data || [];
+        callback();
+      })
+      .withFailureHandler(function (err) {
+        state.loading = false;
+        showToast('Não carregou: ' + errMsg(err));
+      })
+      .getEntries();
+  }
+
+  function renderLoading() {
+    ['receita-bars', 'despesa-bars', 'tx-list'].forEach(function (id) {
+      $(id).innerHTML = '<div class="empty-state">Carregando...</div>';
+    });
+  }
+
+  function refreshDashboard() {
+    loadEntries(function () {
+      buildPeriodSelect();
+      renderPeriod();
+    });
+  }
+
+  function buildPeriodSelect() {
+    var months = {}, years = {};
+    state.entries.forEach(function (e) {
+      months[e.mes] = true;
+      years[e.data.slice(0, 4)] = true;
+    });
+
+    var monthKeys = Object.keys(months).sort().reverse();
+    var yearKeys = Object.keys(years).sort().reverse();
+
+    var select = $('period-select');
+    select.innerHTML = '';
+
+    if (!monthKeys.length) {
+      var opt = document.createElement('option');
+      opt.textContent = 'Sem lançamentos ainda';
+      select.appendChild(opt);
+      state.period = null;
+      return;
+    }
+
+    var gMonth = document.createElement('optgroup');
+    gMonth.label = 'Mês';
+    monthKeys.forEach(function (k) {
+      var o = document.createElement('option');
+      o.value = 'M:' + k;
+      o.textContent = monthLabel(k);
+      gMonth.appendChild(o);
+    });
+    select.appendChild(gMonth);
+
+    var gYear = document.createElement('optgroup');
+    gYear.label = 'Ano inteiro';
+    yearKeys.forEach(function (y) {
+      var o = document.createElement('option');
+      o.value = 'Y:' + y;
+      o.textContent = 'Ano de ' + y;
+      gYear.appendChild(o);
+    });
+    select.appendChild(gYear);
+
+    var valid = {};
+    monthKeys.forEach(function (k) { valid['M:' + k] = true; });
+    yearKeys.forEach(function (y) { valid['Y:' + y] = true; });
+    if (!state.period || !valid[state.period]) state.period = 'M:' + monthKeys[0];
+
+    select.value = state.period;
+    select.onchange = function () {
+      state.period = select.value;
+      state.expanded = {};
+      renderPeriod();
+    };
+  }
+
+  function entriesForPeriod() {
+    if (!state.period) return [];
+    var kind = state.period.slice(0, 1);
+    var key = state.period.slice(2);
+    return state.entries.filter(function (e) {
+      return kind === 'M' ? e.mes === key : e.data.slice(0, 4) === key;
+    });
+  }
+
+  function sumBy(list, keyFn) {
+    var out = {};
+    list.forEach(function (e) {
+      var k = keyFn(e) || '(sem classificação)';
+      out[k] = (out[k] || 0) + e.valor;
+    });
+    return Object.keys(out)
+      .map(function (k) { return { nome: k, valor: out[k] }; })
+      .sort(function (a, b) { return b.valor - a.valor; });
+  }
+
+  /* ============================================================
+     Painel — render
+     ============================================================ */
+
+  function renderPeriod() {
+    var list = entriesForPeriod();
+    var receitas = list.filter(function (e) { return e.tipo === 'Receita'; });
+    var despesas = list.filter(function (e) { return e.tipo === 'Despesa'; });
+
+    var totalR = receitas.reduce(function (s, e) { return s + e.valor; }, 0);
+    var totalD = despesas.reduce(function (s, e) { return s + e.valor; }, 0);
+    var resultado = totalR - totalD;
+
+    $('kpi-receita').textContent = fmtShort.format(totalR);
+    $('kpi-despesa').textContent = fmtShort.format(totalD);
+
+    var resEl = $('kpi-resultado');
+    resEl.textContent = fmtShort.format(resultado);
+    resEl.classList.toggle('good', resultado > 0);
+    resEl.classList.toggle('bad', resultado < 0);
+
+    $('kpi-resultado-label').textContent =
+      resultado > 0 ? 'Resultado · sobrou' :
+      resultado < 0 ? 'Resultado · faltou' : 'Resultado';
+
+    $('kpi-margem').textContent = totalR > 0
+      ? 'Sobra ' + Math.round((resultado / totalR) * 100) + '% da receita'
+      : (totalD > 0 ? 'Período sem receita lançada' : '');
+
+    renderBars('receita-bars', sumBy(receitas, function (e) { return e.categoria; }),
+               totalR, 'receita', null);
+    renderBars('despesa-bars', sumBy(despesas, function (e) { return e.categoria; }),
+               totalD, 'despesa', despesas);
+
+    renderTrend();
+    renderTxList(list);
+  }
+
+  function renderBars(containerId, data, total, flavor, drillSource) {
+    var container = $(containerId);
+    container.innerHTML = '';
+
+    if (!data.length) {
+      container.innerHTML = '<div class="empty-state">Nada lançado neste período.</div>';
+      return;
+    }
+
+    var max = data[0].valor || 1;
+
+    data.forEach(function (item) {
+      var subs = [];
+      if (drillSource) {
+        var inCat = drillSource.filter(function (e) { return e.categoria === item.nome; });
+        var grouped = sumBy(inCat, function (e) { return e.subcategoria; });
+        if (grouped.length > 1) subs = grouped;
+      }
+
+      if (state.expanded[item.nome] === undefined && subs.length &&
+          AUTO_EXPAND.indexOf(item.nome) > -1) {
+        state.expanded[item.nome] = true;
+      }
+      var isOpen = !!state.expanded[item.nome];
+
+      var row = document.createElement(subs.length ? 'button' : 'div');
+      row.className = 'bar-row' + (subs.length ? ' tappable' : '');
+      if (subs.length) {
+        row.type = 'button';
+        row.setAttribute('aria-expanded', String(isOpen));
+      }
+
+      var share = total > 0 ? Math.round((item.valor / total) * 100) : 0;
+      row.innerHTML =
+        '<div class="bar-head">' +
+          '<span class="bar-name">' + escapeHtml(item.nome) +
+            (subs.length ? '<span class="caret">' + (isOpen ? '▾' : '▸') + '</span>' : '') +
+          '</span>' +
+          '<span class="bar-figure">' + fmtShort.format(item.valor) +
+            '<span class="share">' + share + '%</span></span>' +
+        '</div>' +
+        '<div class="bar-track"><div class="bar-fill ' + flavor +
+          '" style="width:' + Math.max((item.valor / max) * 100, 1.5) + '%"></div></div>';
+
+      container.appendChild(row);
+
+      if (subs.length) {
+        var wrap = document.createElement('div');
+        wrap.className = 'sub-bars';
+        wrap.hidden = !isOpen;
+
+        var subMax = subs[0].valor || 1;
+        subs.forEach(function (s) {
+          var srow = document.createElement('div');
+          srow.className = 'bar-row';
+          var sshare = item.valor > 0 ? Math.round((s.valor / item.valor) * 100) : 0;
+          srow.innerHTML =
+            '<div class="bar-head">' +
+              '<span class="bar-name">' + escapeHtml(s.nome) + '</span>' +
+              '<span class="bar-figure">' + fmtShort.format(s.valor) +
+                '<span class="share">' + sshare + '%</span></span>' +
+            '</div>' +
+            '<div class="bar-track"><div class="bar-fill ' + flavor +
+              '" style="width:' + Math.max((s.valor / subMax) * 100, 1.5) + '%"></div></div>';
+          wrap.appendChild(srow);
+        });
+
+        container.appendChild(wrap);
+
+        row.addEventListener('click', function () {
+          var open = !!state.expanded[item.nome];
+          state.expanded[item.nome] = !open;
+          wrap.hidden = open;
+          row.setAttribute('aria-expanded', String(!open));
+          var caret = row.querySelector('.caret');
+          if (caret) caret.textContent = open ? '▸' : '▾';
+        });
+      }
+    });
+  }
+
+  /* ---------- Gráfico de linhas: receitas x despesas por mês ---------- */
+
+  var SVG_NS = 'http://www.w3.org/2000/svg';
+  function svgEl(name, attrs) {
+    var el = document.createElementNS(SVG_NS, name);
+    for (var k in attrs) if (attrs.hasOwnProperty(k)) el.setAttribute(k, attrs[k]);
+    return el;
+  }
+
+  function monthRange(entries, maxCount) {
+    var keys = {};
+    entries.forEach(function (e) { keys[e.mes] = true; });
+    var sorted = Object.keys(keys).sort();
+    if (!sorted.length) return [];
+
+    // Sequência contínua de meses, para o eixo do tempo não "pular" mês vazio.
+    var out = [];
+    var start = sorted[0].split('-');
+    var end = sorted[sorted.length - 1].split('-');
+    var y = Number(start[0]), m = Number(start[1]);
+    var ey = Number(end[0]), em = Number(end[1]);
+
+    while (y < ey || (y === ey && m <= em)) {
+      out.push(y + '-' + String(m).padStart(2, '0'));
+      m++;
+      if (m > 12) { m = 1; y++; }
+      if (out.length > 600) break;
+    }
+    return out.slice(-maxCount);
+  }
+
+  function renderTrend() {
+    var svg = $('trend-svg');
+    var tooltip = $('trend-tooltip');
+    svg.innerHTML = '';
+    tooltip.classList.remove('show');
+
+    var months = monthRange(state.entries, 12);
+    if (!months.length) {
+      $('trend-table').innerHTML = '';
+      return;
+    }
+
+    var rec = {}, des = {};
+    state.entries.forEach(function (e) {
+      if (e.tipo === 'Receita') rec[e.mes] = (rec[e.mes] || 0) + e.valor;
+      else des[e.mes] = (des[e.mes] || 0) + e.valor;
+    });
+
+    var series = [
+      { name: 'Receitas', color: 'var(--receita)', values: months.map(function (k) { return rec[k] || 0; }) },
+      { name: 'Despesas', color: 'var(--despesa)', values: months.map(function (k) { return des[k] || 0; }) }
+    ];
+
+    var W = 340, H = 170;
+    var padL = 10, padR = 10, padT = 26, padB = 26;
+    svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+    svg.setAttribute('preserveAspectRatio', 'none');
+
+    var allValues = series[0].values.concat(series[1].values);
+    var max = Math.max.apply(null, allValues) || 1;
+
+    var n = months.length;
+    var stepX = n > 1 ? (W - padL - padR) / (n - 1) : 0;
+    function xAt(i) { return n > 1 ? padL + i * stepX : W / 2; }
+    function yAt(v) { return H - padB - (v / max) * (H - padT - padB); }
+
+    // Linha de referência do topo + rótulo do valor máximo
+    svg.appendChild(svgEl('line', {
+      x1: padL, x2: W - padR, y1: yAt(max), y2: yAt(max),
+      stroke: 'var(--gridline)', 'stroke-width': 1
+    }));
+    var maxLabel = svgEl('text', {
+      x: padL, y: yAt(max) - 6, fill: 'var(--text-muted)', 'font-size': 10
+    });
+    maxLabel.textContent = fmtShort.format(max);
+    svg.appendChild(maxLabel);
+
+    // Base (zero)
+    svg.appendChild(svgEl('line', {
+      x1: padL, x2: W - padR, y1: H - padB, y2: H - padB,
+      stroke: 'var(--baseline)', 'stroke-width': 1
+    }));
+
+    // Rótulos dos meses
+    var labelEvery = n > 8 ? 2 : 1;
+    months.forEach(function (k, i) {
+      if (i % labelEvery !== 0 && i !== n - 1) return;
+      var t = svgEl('text', {
+        x: xAt(i), y: H - padB + 14,
+        fill: 'var(--text-muted)', 'font-size': 10, 'text-anchor': 'middle'
+      });
+      t.textContent = monthLabelShort(k);
+      svg.appendChild(t);
+    });
+
+    // Crosshair (fica escondido até tocar)
+    var crosshair = svgEl('line', {
+      y1: padT - 6, y2: H - padB, stroke: 'var(--baseline)',
+      'stroke-width': 1, opacity: 0
+    });
+    svg.appendChild(crosshair);
+
+    // Linhas + marcadores
+    series.forEach(function (s) {
+      if (n > 1) {
+        svg.appendChild(svgEl('polyline', {
+          points: s.values.map(function (v, i) { return xAt(i) + ',' + yAt(v); }).join(' '),
+          fill: 'none', stroke: s.color, 'stroke-width': 2,
+          'stroke-linecap': 'round', 'stroke-linejoin': 'round'
+        }));
+      }
+      s.values.forEach(function (v, i) {
+        svg.appendChild(svgEl('circle', {
+          cx: xAt(i), cy: yAt(v), r: 4,
+          fill: s.color, stroke: 'var(--surface-1)', 'stroke-width': 2
+        }));
+      });
+    });
+
+    // Rótulo direto no último ponto, para a identidade não depender só da cor
+    var lastR = series[0].values[n - 1];
+    var lastD = series[1].values[n - 1];
+    [
+      { s: series[0], v: lastR, above: lastR >= lastD },
+      { s: series[1], v: lastD, above: lastD > lastR }
+    ].forEach(function (item) {
+      var t = svgEl('text', {
+        x: W - padR - 6,
+        y: yAt(item.v) + (item.above ? -10 : 16),
+        fill: 'var(--text-secondary)', 'font-size': 10, 'text-anchor': 'end'
+      });
+      t.textContent = item.s.name;
+      svg.appendChild(t);
+    });
+
+    // Camada de toque / mouse
+    var hit = svgEl('rect', {
+      x: 0, y: 0, width: W, height: H, fill: 'transparent', style: 'cursor:crosshair'
+    });
+    svg.appendChild(hit);
+
+    function showAt(clientX) {
+      var rect = svg.getBoundingClientRect();
+      if (!rect.width) return;
+      var relX = ((clientX - rect.left) / rect.width) * W;
+      var i = n > 1 ? Math.round((relX - padL) / stepX) : 0;
+      i = Math.max(0, Math.min(n - 1, i));
+
+      crosshair.setAttribute('x1', xAt(i));
+      crosshair.setAttribute('x2', xAt(i));
+      crosshair.setAttribute('opacity', 1);
+
+      tooltip.innerHTML =
+        '<div>' + escapeHtml(monthLabel(months[i])) + '</div>' +
+        '<div>Receitas <b>' + fmtShort.format(series[0].values[i]) + '</b></div>' +
+        '<div>Despesas <b>' + fmtShort.format(series[1].values[i]) + '</b></div>';
+      tooltip.classList.add('show');
+
+      var wrapW = svg.parentNode.getBoundingClientRect().width;
+      var px = (xAt(i) / W) * wrapW;
+      var tw = tooltip.offsetWidth;
+      tooltip.style.left = Math.max(4, Math.min(px - tw / 2, wrapW - tw - 4)) + 'px';
+      tooltip.style.top = '0px';
+    }
+
+    function hide() {
+      crosshair.setAttribute('opacity', 0);
+      tooltip.classList.remove('show');
+    }
+
+    hit.addEventListener('mousemove', function (ev) { showAt(ev.clientX); });
+    hit.addEventListener('mouseleave', hide);
+    hit.addEventListener('touchstart', function (ev) {
+      showAt(ev.touches[0].clientX);
+    }, { passive: true });
+    hit.addEventListener('touchmove', function (ev) {
+      showAt(ev.touches[0].clientX);
+    }, { passive: true });
+    hit.addEventListener('touchend', hide);
+
+    renderTrendTable(months, series);
+  }
+
+  function renderTrendTable(months, series) {
+    var html = '<table><thead><tr><th>Mês</th><th>Receitas</th><th>Despesas</th>' +
+               '<th>Resultado</th></tr></thead><tbody>';
+    months.forEach(function (k, i) {
+      var r = series[0].values[i], d = series[1].values[i];
+      html += '<tr><td>' + escapeHtml(monthLabel(k)) + '</td>' +
+              '<td>' + fmtShort.format(r) + '</td>' +
+              '<td>' + fmtShort.format(d) + '</td>' +
+              '<td>' + fmtShort.format(r - d) + '</td></tr>';
+    });
+    html += '</tbody></table>';
+    $('trend-table').innerHTML = html;
+  }
+
+  /* ---------- Lista de lançamentos ---------- */
+
+  function renderTxList(list) {
+    var container = $('tx-list');
+    container.innerHTML = '';
+
+    if (!list.length) {
+      container.innerHTML = '<div class="empty-state">Nada lançado neste período.</div>';
+      return;
+    }
+
+    var sorted = list.slice().sort(function (a, b) {
+      return a.data === b.data ? 0 : (a.data < b.data ? 1 : -1);
+    });
+
+    // No ano inteiro a lista fica longa demais para rolar no celular.
+    var PAGE = 40;
+    var shown = Math.min(PAGE, sorted.length);
+
+    function addRow(e) {
+      var row = document.createElement('div');
+      row.className = 'tx-row';
+
+      var flavor = e.tipo === 'Receita' ? 'receita' : 'despesa';
+      var title = e.descricao || e.subcategoria || e.categoria;
+      var meta = [e.categoria, e.subcategoria, dateLabel(e.data), e.forma]
+        .filter(function (x) { return x; }).join(' · ');
+      var sign = e.tipo === 'Receita' ? '+' : '−';
+
+      row.innerHTML =
+        '<span class="tx-dot ' + flavor + '"></span>' +
+        '<div class="tx-main">' +
+          '<div class="tx-desc">' + escapeHtml(title) + '</div>' +
+          '<div class="tx-meta">' + escapeHtml(meta) + '</div>' +
+        '</div>' +
+        '<div class="tx-value">' + sign + ' ' + fmtFull.format(e.valor) + '</div>' +
+        '<button class="tx-delete" type="button" aria-label="Excluir lançamento">✕</button>';
+
+      row.querySelector('.tx-delete').addEventListener('click', function () {
+        if (!confirm('Excluir "' + title + '" de ' + fmtFull.format(e.valor) + '?')) return;
+        google.script.run
+          .withSuccessHandler(function (res) {
+            if (res && res.ok === false) return showToast('Não excluiu: ' + res.error);
+            showToast('Excluído');
+            if (state.lastSaved && state.lastSaved.id === e.id) {
+              state.lastSaved = null;
+              renderLastSaved();
+            }
+            state.entries = null;
+            refreshDashboard();
+          })
+          .withFailureHandler(function (err) { showToast('Não excluiu: ' + errMsg(err)); })
+          .deleteEntry(e.id);
+      });
+
+      container.appendChild(row);
+    }
+
+    function renderMoreButton() {
+      var old = container.querySelector('.more-btn');
+      if (old) old.remove();
+      if (shown >= sorted.length) return;
+
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'more-btn';
+      btn.textContent = 'Mostrar mais (' + (sorted.length - shown) + ' restantes)';
+      btn.addEventListener('click', function () {
+        var next = Math.min(shown + PAGE, sorted.length);
+        for (var i = shown; i < next; i++) addRow(sorted[i]);
+        shown = next;
+        renderMoreButton();
+      });
+      container.appendChild(btn);
+    }
+
+    for (var i = 0; i < shown; i++) addRow(sorted[i]);
+    renderMoreButton();
+  }
+
+  /* ============================================================
+     Exportar CSV / PDF
+     ============================================================ */
+
+  var exportScope = 'period';
+
+  (function initExport() {
+    var scopeBox = $('export-scope');
+    scopeBox.addEventListener('click', function (ev) {
+      var btn = ev.target.closest ? ev.target.closest('.pill') : null;
+      if (!btn) return;
+      var all = scopeBox.querySelectorAll('.pill');
+      for (var i = 0; i < all.length; i++) all[i].classList.remove('active');
+      btn.classList.add('active');
+      exportScope = btn.dataset.scope;
+    });
+
+    $('btn-export-csv').addEventListener('click', function () { runExport('csv'); });
+    $('btn-export-pdf').addEventListener('click', function () { runExport('pdf'); });
+  })();
+
+  function runExport(format) {
+    var period = exportScope === 'all' ? 'ALL' : state.period;
+    if (!period) return showToast('Nada para exportar ainda');
+
+    var btns = [$('btn-export-csv'), $('btn-export-pdf')];
+    var btn = format === 'pdf' ? btns[1] : btns[0];
+    var original = btn.innerHTML;
+    btns.forEach(function (b) { b.disabled = true; });
+    btn.innerHTML = '<strong>Gerando...</strong><span>pode levar alguns segundos</span>';
+
+    var box = $('export-result');
+    box.hidden = true;
+    box.classList.remove('error');
+
+    function restore() {
+      btns.forEach(function (b) { b.disabled = false; });
+      btn.innerHTML = original;
+    }
+
+    google.script.run
+      .withSuccessHandler(function (res) {
+        restore();
+        box.hidden = false;
+        if (!res || !res.ok) {
+          box.classList.add('error');
+          box.textContent = (res && res.error) || 'Não deu para gerar o arquivo.';
+          return;
+        }
+        box.innerHTML =
+          escapeHtml(res.label) + ' · ' + res.count + ' lançamento' +
+            (res.count === 1 ? '' : 's') + '<br>' +
+          'Salvo em <strong>' + escapeHtml(res.folder) + '</strong> no Drive.' +
+          '<br><a href="' + escapeHtml(res.url) + '" target="_blank" rel="noopener">' +
+            'Abrir ' + escapeHtml(res.name) + '</a>';
+      })
+      .withFailureHandler(function (err) {
+        restore();
+        box.hidden = false;
+        box.classList.add('error');
+        box.textContent = 'Não deu para gerar: ' + errMsg(err);
+      })
+      .exportEntries(period, format);
+  }
+
+  /* ============================================================
+     Início
+     ============================================================ */
+
+  $('input-data').value = todayISO();
+  $('btn-submit').disabled = true;
+
+  google.script.run
+    .withSuccessHandler(function (options) {
+      state.options = options;
+      $('btn-submit').disabled = false;
+
+      if (options.sheetUrl) {
+        var link = $('sheet-link');
+        link.href = options.sheetUrl;
+        link.hidden = false;
+      }
+
+      renderPills('forma-pills', options.formas || [], null, function (v) { state.forma = v; });
+      setTipo('Despesa');
+    })
+    .withFailureHandler(function (err) {
+      showToast('Não carregou as categorias: ' + errMsg(err));
+    })
+    .getBootstrap();
+})();
+</script>

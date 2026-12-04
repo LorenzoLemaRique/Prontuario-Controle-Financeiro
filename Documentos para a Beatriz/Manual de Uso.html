@@ -1,0 +1,822 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Manual do Prontuário — Duo Vitta Odontologia">
+  <style>
+    :root {
+      color-scheme: light;
+      padding-top: env(safe-area-inset-top, 0px);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    body { margin: 0; }
+    img { max-width: 100%; }
+    [hidden] { display: none !important; }
+  </style>
+  <title>Manual do Prontuário</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Lustria&display=swap">
+  <style>
+    /* Layout: manual de consulta. Índice no topo, uma seção numerada por
+       tarefa, e a tela do app ao lado dos passos que falam dela. */
+    :root {
+      --page:     #FBF8F1;
+      --card:     #FDFBF6;
+      --sunken:   #EEEBE2;
+      --ink:      #303030;
+      --ink-2:    #5C5A57;
+      --muted:    #857D72;
+      --line:     #E3DED5;
+      --gold:     #9C6A28;
+      --gold-wash:#F6EDDF;
+      --teal:     #00705C;
+      --teal-wash:#E0F0EC;
+      --bad:      #B5342A;
+      --bad-wash: #FAE8E5;
+      --frame:    #2B2723;
+      --on-gold:  #FFFFFF;
+
+      --f-title: "Lustria", Georgia, "Times New Roman", serif;
+      --f-sans:  "DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --page: #141210; --card: #1E1B17; --sunken: #2A251F;
+        --ink: #F5F1EA; --ink-2: #C8C0B4; --muted: #978F82; --line: #332D26;
+        --gold: #D9A85C; --gold-wash: #2E2519;
+        --teal: #2CC2A4; --teal-wash: #12302A;
+        --bad: #E8705F; --bad-wash: #3A201C;
+        --frame: #050505; --on-gold: #1A1611;
+        color-scheme: dark;
+      }
+    }
+    :root[data-theme="dark"] {
+      --page: #141210; --card: #1E1B17; --sunken: #2A251F;
+      --ink: #F5F1EA; --ink-2: #C8C0B4; --muted: #978F82; --line: #332D26;
+      --gold: #D9A85C; --gold-wash: #2E2519;
+      --teal: #2CC2A4; --teal-wash: #12302A;
+      --bad: #E8705F; --bad-wash: #3A201C;
+      --frame: #050505; --on-gold: #1A1611;
+      color-scheme: dark;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      background: var(--page);
+      color: var(--ink);
+      font-family: var(--f-sans);
+      font-size: 16px;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+    .wrap {
+      max-width: 780px;
+      margin: 0 auto;
+      padding-block: 36px 72px;
+      padding-left: max(16px, env(safe-area-inset-left, 0px));
+      padding-right: max(16px, env(safe-area-inset-right, 0px));
+      display: flex;
+      flex-direction: column;
+      gap: 52px;
+    }
+
+    h1, h2, h3 { font-family: var(--f-title); font-weight: 400; margin: 0; text-wrap: balance; }
+    h1 { font-size: clamp(30px, 6.4vw, 42px); line-height: 1.12; }
+    h2 { font-size: clamp(21px, 4.2vw, 26px); line-height: 1.22; }
+    h3 { font-size: 17px; line-height: 1.3; }
+    p { margin: 0; max-width: 64ch; }
+    .eyebrow {
+      font-size: 11px; font-weight: 600; letter-spacing: 0.14em;
+      text-transform: uppercase; color: var(--gold);
+    }
+    .lead { font-size: 18px; color: var(--ink-2); }
+    .small { font-size: 14px; color: var(--muted); max-width: 64ch; }
+    b, strong { font-weight: 600; }
+    code {
+      font-family: var(--f-sans); font-weight: 600; font-size: 0.94em;
+      background: var(--sunken); border-radius: 5px; padding: 1px 5px;
+    }
+
+    /* ---------- Abertura ---------- */
+    .top { display: flex; flex-direction: column; gap: 14px; }
+
+    .toc { display: flex; flex-direction: column; gap: 2px; }
+    .toc a {
+      display: grid; grid-template-columns: 26px minmax(0, 1fr);
+      gap: 10px; align-items: baseline;
+      padding: 9px 2px; border-bottom: 1px solid var(--line);
+      color: var(--ink); text-decoration: none; font-size: 15px;
+    }
+    .toc a:first-child { border-top: 1px solid var(--line); }
+    .toc a span { font-family: var(--f-title); color: var(--gold); font-size: 15px; }
+    .toc a:hover b, .toc a:focus-visible b { color: var(--gold); }
+    .toc a:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+    .toc a em { font-style: normal; color: var(--muted); font-size: 13.5px; }
+
+    /* ---------- Seções ---------- */
+    section { display: flex; flex-direction: column; gap: 18px; min-width: 0; scroll-margin-top: 20px; }
+    .sec-head { display: grid; grid-template-columns: 38px minmax(0, 1fr); gap: 14px; align-items: start; }
+    .sec-num {
+      font-family: var(--f-title); font-size: 30px; line-height: 1; color: var(--gold);
+      padding-top: 2px;
+    }
+    .sec-head > div { display: flex; flex-direction: column; gap: 6px; }
+
+    .cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 300px); gap: 28px; align-items: start; }
+    @media (max-width: 720px) { .cols { grid-template-columns: minmax(0, 1fr); } }
+    .cols.inverso { grid-template-columns: minmax(0, 300px) minmax(0, 1fr); }
+    @media (max-width: 720px) { .cols.inverso { grid-template-columns: minmax(0, 1fr); } }
+
+    /* ---------- Passos ---------- */
+    ol.passos { margin: 0; padding: 0; list-style: none; counter-reset: p; display: flex; flex-direction: column; }
+    ol.passos > li {
+      counter-increment: p;
+      display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 12px;
+      padding: 11px 0; border-bottom: 1px solid var(--line);
+    }
+    ol.passos > li:first-child { border-top: 1px solid var(--line); }
+    ol.passos > li::before {
+      content: counter(p);
+      font-size: 12px; font-weight: 700; color: var(--on-gold);
+      background: var(--gold); border-radius: 50%;
+      width: 21px; height: 21px; display: flex; align-items: center; justify-content: center;
+      margin-top: 3px;
+    }
+    ol.passos li > div { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+    ol.passos em { font-style: normal; font-size: 14px; color: var(--muted); }
+
+    ul.bullets { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 7px; }
+    ul.bullets li::marker { color: var(--gold); }
+    ul.bullets li { padding-left: 2px; }
+
+    /* ---------- Avisos ---------- */
+    .nota {
+      display: flex; flex-direction: column; gap: 3px;
+      padding: 13px 15px; border-radius: 10px; font-size: 15px;
+      border-left: 3px solid var(--gold); background: var(--gold-wash); color: var(--ink-2);
+    }
+    .nota strong { color: var(--ink); }
+    .nota.cuidado { border-left-color: var(--bad); background: var(--bad-wash); color: var(--bad); }
+    .nota.cuidado strong { color: var(--bad); }
+
+    /* ---------- Tabela ---------- */
+    .tabela-wrap { overflow-x: auto; }
+    table { border-collapse: collapse; width: 100%; font-size: 15px; min-width: 460px; }
+    th, td { text-align: left; padding: 10px 12px 10px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+    th { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+    td:first-child { font-weight: 600; white-space: nowrap; }
+
+    /* ---------- Perguntas ---------- */
+    dl.faq { margin: 0; display: flex; flex-direction: column; }
+    dl.faq > div { padding: 13px 0; border-bottom: 1px solid var(--line); }
+    dl.faq > div:first-child { border-top: 1px solid var(--line); }
+    dl.faq dt { font-weight: 600; margin-bottom: 3px; }
+    dl.faq dd { margin: 0; color: var(--ink-2); font-size: 15px; max-width: 64ch; }
+
+    /* ---------- Aparelho ---------- */
+    .device {
+      width: 100%; max-width: 300px;
+      background: var(--frame); border-radius: 26px; padding: 9px;
+      box-shadow: 0 16px 36px -22px rgba(0,0,0,0.45);
+    }
+    .device-cap { font-size: 12.5px; color: var(--muted); margin-top: 9px; max-width: 300px; }
+    .screen {
+      background: var(--page); border-radius: 18px; overflow: hidden;
+      font-size: 11px; line-height: 1.35; display: flex; flex-direction: column;
+    }
+    .s-head {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 10px 12px 9px; border-bottom: 1px solid var(--line);
+    }
+    .s-brand { font-family: var(--f-title); font-size: 12.5px; letter-spacing: 0.04em; color: var(--gold); }
+    .s-brand small {
+      display: block; font-family: var(--f-sans); font-size: 7px; letter-spacing: 0.14em;
+      color: var(--muted); text-transform: uppercase; margin-top: 2px;
+    }
+    .s-link { font-size: 9px; color: var(--muted); }
+    .s-body { padding: 10px; display: flex; flex-direction: column; gap: 9px; }
+    .s-card { background: var(--card); border: 1px solid var(--line); border-radius: 9px; padding: 9px; }
+    .s-ttl { font-family: var(--f-title); font-size: 12px; margin-bottom: 3px; }
+    .s-hint { font-size: 9px; color: var(--muted); }
+    .s-lab { font-size: 8px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-2); margin-bottom: 4px; font-weight: 500; }
+    .s-btn { background: var(--gold); color: var(--on-gold); text-align: center; border-radius: 7px; padding: 9px; font-weight: 700; font-size: 11px; }
+    .s-input { border: 1px solid var(--line); border-radius: 7px; padding: 7px 8px; background: var(--card); color: var(--ink); font-size: 11px; }
+    .s-input.vazio { color: var(--muted); }
+    .s-tabbar { display: flex; border-top: 1px solid var(--line); background: var(--card); }
+    .s-tabbar span { flex: 1; text-align: center; padding: 9px 0 11px; color: var(--muted); border-top: 2px solid transparent; font-size: 10.5px; }
+    .s-tabbar span.on { color: var(--ink); font-weight: 600; border-top-color: var(--gold); }
+
+    .s-day { display: flex; align-items: center; gap: 7px; }
+    .s-day i { border: 1px solid var(--line); border-radius: 7px; padding: 3px 9px; color: var(--ink-2); font-style: normal; font-size: 13px; }
+    .s-day b { flex: 1; text-align: center; font-family: var(--f-title); font-weight: 400; font-size: 11.5px; }
+
+    .s-row { display: flex; align-items: center; gap: 7px; padding: 7px 0; border-bottom: 1px solid var(--line); }
+    .s-row:last-child { border-bottom: none; }
+    .s-hora { width: 40px; text-align: center; background: var(--gold-wash); border-radius: 5px; padding: 5px 0; font-weight: 700; font-variant-numeric: tabular-nums; font-size: 10.5px; }
+    .s-row.feito .s-hora { background: var(--sunken); color: var(--muted); }
+    .s-main { flex: 1; min-width: 0; }
+    .s-nome { font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .s-meta { font-size: 8.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .s-act { border: 1px solid var(--line); border-radius: 5px; padding: 3px 6px; font-size: 9px; color: var(--ink-2); white-space: nowrap; }
+    .s-tag { font-size: 7.5px; letter-spacing: 0.06em; text-transform: uppercase; font-weight: 600; background: var(--sunken); color: var(--muted); padding: 3px 5px; border-radius: 999px; }
+    .s-x { color: var(--bad); font-size: 11px; border: 1px solid var(--line); border-radius: 5px; padding: 3px 6px; }
+
+    .s-sug { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+    .s-sug span { border: 1px solid var(--line); border-radius: 999px; padding: 4px 8px; font-size: 9.5px; color: var(--ink); }
+    .s-sug span.novo { border-style: dashed; border-color: var(--gold); color: var(--gold); font-weight: 600; }
+    .s-novo { border: 1px dashed var(--line); border-radius: 9px; background: var(--gold-wash); padding: 9px; }
+    .s-card.aviso { background: var(--gold-wash); border-color: var(--gold); }
+    .s-card.aviso .s-hora { background: var(--card); }
+    .s-env { background: var(--gold); color: var(--on-gold); border-radius: 5px; padding: 4px 9px; font-size: 9px; font-weight: 700; white-space: nowrap; }
+
+    .s-alerta { background: var(--bad-wash); color: var(--bad); border-left: 3px solid var(--bad); border-radius: 0 5px 5px 0; padding: 5px 7px; font-size: 9.5px; font-weight: 500; }
+    .s-kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+    .s-kpi { background: var(--card); border: 1px solid var(--line); border-radius: 9px; padding: 7px 9px; }
+    .s-kpi b { display: block; font-size: 15px; font-variant-numeric: tabular-nums; }
+    .s-kpi span { font-size: 7.5px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-2); }
+
+    .odonto { display: flex; flex-direction: column; gap: 3px; }
+    .arcada { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+    .quad { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 2px; }
+    .t {
+      height: 22px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+      background: var(--sunken); border: 1px solid var(--line); color: var(--ink-2);
+      font-size: 7px; font-weight: 600; font-variant-numeric: tabular-nums;
+    }
+    .cima .t { border-radius: 5px 5px 2px 2px; }
+    .baixo .t { border-radius: 2px 2px 5px 5px; }
+    .t i { width: 3.5px; height: 3.5px; border-radius: 50%; background: transparent; }
+    .t.h i { background: var(--gold); }
+    .t.sel { background: var(--gold); border-color: var(--gold); color: var(--on-gold); }
+    .t.sel i { background: var(--on-gold); opacity: .8; }
+    .eixo { display: grid; grid-template-columns: 1fr 1fr; font-size: 6.5px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); text-align: center; }
+
+    .s-seg { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+    .s-seg span { text-align: center; border: 1px solid var(--line); border-radius: 6px; padding: 5px; color: var(--ink-2); font-weight: 600; font-size: 10px; }
+    .s-seg span.on { background: var(--gold); border-color: var(--gold); color: var(--on-gold); }
+    .s-pills { display: flex; flex-wrap: wrap; gap: 4px; }
+    .s-pills span { border: 1px solid var(--line); border-radius: 999px; padding: 4px 7px; font-size: 9.5px; color: var(--ink-2); }
+    .s-pills span.on { background: var(--ink); color: var(--page); border-color: var(--ink); font-weight: 600; }
+    .s-money { background: var(--gold-wash); border-radius: 7px; padding: 7px 9px; font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .s-money small { font-size: 11px; color: var(--muted); font-weight: 400; margin-right: 5px; }
+
+    .s-fotos { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 5px; }
+    .s-foto { aspect-ratio: 1; max-width: 100%; border-radius: 7px; position: relative; overflow: hidden; }
+    .s-foto.a { background: linear-gradient(140deg, #D9CBB5, #BFA98A); }
+    .s-foto.b { background: linear-gradient(140deg, #F1E9DC, #E2D3BC); }
+    .s-foto.c { background: linear-gradient(140deg, #CDBFA9, #A99273); }
+    .s-foto span {
+      position: absolute; left: 0; right: 0; bottom: 0; padding: 9px 4px 3px;
+      background: linear-gradient(transparent, rgba(0,0,0,.6));
+      color: #fff; font-size: 6.5px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase;
+    }
+
+    footer { font-size: 13px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 18px; }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+    html { scroll-behavior: smooth; }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  </style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- ===================== Abertura ===================== -->
+  <div class="top">
+    <div class="eyebrow">Manual de uso</div>
+    <h1>Manual do Prontuário</h1>
+    <p class="lead">Como usar o app no dia a dia: marcar horário, atender, registrar fotos e acompanhar o dinheiro. Cada parte tem o passo a passo e a tela ao lado.</p>
+    <p class="small">Os nomes e valores das telas são de pacientes fictícios, só para ilustrar.</p>
+  </div>
+
+  <nav class="toc" aria-label="Seções do manual">
+    <a href="#abrir"><span>1</span><div><b>Abrir o app</b> <em>— onde fica e o que precisa</em></div></a>
+    <a href="#agenda"><span>2</span><div><b>A agenda do dia</b> <em>— a tela que abre primeiro</em></div></a>
+    <a href="#marcar"><span>3</span><div><b>Marcar um horário</b> <em>— inclusive de paciente novo</em></div></a>
+    <a href="#pacientes"><span>4</span><div><b>Encontrar um paciente</b> <em>— busca e cadastro completo</em></div></a>
+    <a href="#ficha"><span>5</span><div><b>A ficha do paciente</b> <em>— histórico, boca e fotos</em></div></a>
+    <a href="#atender"><span>6</span><div><b>Registrar um atendimento</b> <em>— o odontograma e o valor</em></div></a>
+    <a href="#fotos"><span>7</span><div><b>Fotos de antes e depois</b></div></a>
+    <a href="#dinheiro"><span>8</span><div><b>Como o dinheiro aparece no financeiro</b></div></a>
+    <a href="#lembrete"><span>9</span><div><b>O lembrete no WhatsApp</b> <em>— um toque por dia</em></div></a>
+    <a href="#precos"><span>10</span><div><b>Mudar seus preços</b></div></a>
+    <a href="#errou"><span>11</span><div><b>Quando errar alguma coisa</b></div></a>
+    <a href="#cuidados"><span>12</span><div><b>Cuidados com a planilha</b></div></a>
+    <a href="#perguntas"><span>13</span><div><b>Perguntas rápidas</b></div></a>
+  </nav>
+
+  <!-- ===================== 1 ===================== -->
+  <section id="abrir">
+    <div class="sec-head"><div class="sec-num">1</div><div>
+      <h2>Abrir o app</h2>
+      <p>Ele fica como ícone na tela de início do iPad e do celular, igual a qualquer outro app. Não precisa abrir navegador nem digitar endereço.</p>
+    </div></div>
+    <div class="nota">
+      <strong>Precisa de internet.</strong>
+      Sem conexão o app não abre. Se a internet cair no meio do dia, ele volta sozinho quando ela voltar — nada do que você já salvou se perde.
+    </div>
+    <p class="small">Tudo fica guardado na sua conta Google, e só você tem acesso. As fotos vão para o seu Google Drive.</p>
+  </section>
+
+  <!-- ===================== 2 ===================== -->
+  <section id="agenda">
+    <div class="sec-head"><div class="sec-num">2</div><div>
+      <h2>A agenda do dia</h2>
+      <p>É a tela que abre primeiro, já no dia de hoje. Lá embaixo ficam as duas abas do app: <b>Hoje</b> e <b>Pacientes</b>.</p>
+    </div></div>
+
+    <div class="cols">
+      <div style="display:flex;flex-direction:column;gap:18px">
+        <ul class="bullets">
+          <li>As setas <b>‹</b> e <b>›</b> passam de um dia para o outro. Para ir longe, toque na data embaixo do nome do dia e escolha no calendário.</li>
+          <li>Saindo do dia de hoje, aparece o botão <b>Voltar para hoje</b>.</li>
+          <li>Quando há lembrete para enviar, um quadro dourado aparece acima do dia. A seção <a href="#lembrete" style="color:var(--gold);font-weight:600">9</a> explica.</li>
+          <li>Cada linha mostra a hora, o nome e, embaixo, o procedimento combinado.</li>
+          <li><b>atender</b> abre o atendimento com o paciente e o procedimento já preenchidos. É o caminho mais rápido.</li>
+          <li>Quem já foi atendido fica com a etiqueta <b>atendido</b> e a hora em cinza.</li>
+          <li>O <b>✕</b> apaga o horário. Ele pergunta antes de apagar.</li>
+        </ul>
+        <div class="nota">
+          <strong>Apagar o horário não apaga o atendimento.</strong>
+          São coisas diferentes: o horário é o compromisso na agenda, o atendimento é o registro do que você fez. Apagar um não mexe no outro.
+        </div>
+      </div>
+
+      <div>
+        <div class="device">
+          <div class="screen">
+            <div class="s-head"><div class="s-brand">Consultório<small>Prontuário</small></div><span class="s-link">planilha</span></div>
+            <div class="s-body">
+              <div class="s-day"><i>‹</i><b>Hoje · terça, 2 de dezembro</b><i>›</i></div>
+              <div class="s-card">
+                <div class="s-row">
+                  <div class="s-hora">09:00</div>
+                  <div class="s-main"><div class="s-nome">Marina Souza</div><div class="s-meta">Limpeza / profilaxia</div></div>
+                  <span class="s-act">atender</span><span class="s-x">✕</span>
+                </div>
+                <div class="s-row">
+                  <div class="s-hora">10:30</div>
+                  <div class="s-main"><div class="s-nome">Pedro Alves</div><div class="s-meta">Manutenção de aparelho</div></div>
+                  <span class="s-act">atender</span><span class="s-x">✕</span>
+                </div>
+                <div class="s-row feito">
+                  <div class="s-hora">08:00</div>
+                  <div class="s-main"><div class="s-nome">Helena Costa</div><div class="s-meta">Avaliação</div></div>
+                  <span class="s-tag">atendido</span><span class="s-x">✕</span>
+                </div>
+              </div>
+              <div class="s-btn">Marcar horário</div>
+            </div>
+            <div class="s-tabbar"><span class="on">Hoje</span><span>Pacientes</span></div>
+          </div>
+        </div>
+        <p class="device-cap">A aba Hoje. O dia aberto fica no topo, e cada paciente tem o botão atender.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== 3 ===================== -->
+  <section id="marcar">
+    <div class="sec-head"><div class="sec-num">3</div><div>
+      <h2>Marcar um horário</h2>
+      <p>Serve para o momento em que o paciente te chama no WhatsApp pedindo horário. Você combina com ele na conversa e registra aqui.</p>
+    </div></div>
+
+    <div class="cols inverso">
+      <div>
+        <div class="device">
+          <div class="screen">
+            <div class="s-head"><div class="s-brand">Consultório<small>Prontuário</small></div><span class="s-link">planilha</span></div>
+            <div class="s-body">
+              <div class="s-card">
+                <div class="s-ttl">Novo horário</div>
+                <div class="s-lab" style="margin-top:7px">Paciente</div>
+                <div class="s-input">Helena Costa</div>
+                <div class="s-sug"><span class="novo">+ Cadastrar Helena Costa</span></div>
+                <div class="s-hint" style="margin-top:5px">Nenhum paciente com esse nome.</div>
+
+                <div class="s-novo" style="margin-top:9px">
+                  <div class="s-lab">Telefone (para o lembrete)</div>
+                  <div class="s-input vazio">(11) 99999-8888</div>
+                  <div class="s-lab" style="margin-top:8px">Origem</div>
+                  <div class="s-pills"><span class="on">Consultório próprio</span><span>Da tia</span><span>Smile</span></div>
+                </div>
+
+                <div class="s-lab" style="margin-top:9px">Horário</div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px">
+                  <div class="s-input">03/12/2026</div><div class="s-input">14:00</div>
+                </div>
+                <div class="s-lab" style="margin-top:9px">Procedimento (opcional)</div>
+                <div class="s-pills"><span>Avaliação</span><span class="on">Limpeza / profilaxia</span><span>Restauração</span></div>
+              </div>
+              <div class="s-btn">Salvar horário</div>
+            </div>
+            <div class="s-tabbar"><span class="on">Hoje</span><span>Pacientes</span></div>
+          </div>
+        </div>
+        <p class="device-cap">Paciente novo sendo cadastrado dentro do próprio formulário de horário.</p>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:18px">
+        <ol class="passos">
+          <li><div><b>Toque em Marcar horário</b><em>Na aba Hoje, embaixo da lista.</em></div></li>
+          <li><div><b>Digite o nome do paciente</b><em>A partir da terceira letra, aparecem os pacientes que combinam. Não precisa começar pelo primeiro nome: digitar "Souza" encontra "Marina Souza".</em></div></li>
+          <li><div><b>Toque no nome dele na lista</b><em>O telefone cadastrado aparece embaixo, para você conferir.</em></div></li>
+          <li><div><b>Se for paciente novo, toque em <span style="color:var(--gold)">+ Cadastrar [nome]</span></b><em>Abre um quadro pedindo só telefone e origem. O resto da ficha você completa quando ele chegar.</em></div></li>
+          <li><div><b>Escolha o dia e a hora</b></div></li>
+          <li><div><b>Toque no procedimento</b><em>Opcional. Serve para você já saber o que vai fazer quando ele chegar. Tocando de novo, desmarca.</em></div></li>
+          <li><div><b>Salvar horário</b><em>A agenda pula para o dia do horário que você acabou de marcar, para você confirmar que entrou certo.</em></div></li>
+        </ol>
+        <div class="nota">
+          <strong>A origem é a escolha mais importante do cadastro.</strong>
+          É ela que decide se o atendimento desse paciente vira receita no financeiro ou não. A seção <a href="#dinheiro" style="color:var(--gold);font-weight:600">8</a> explica.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== 4 ===================== -->
+  <section id="pacientes">
+    <div class="sec-head"><div class="sec-num">4</div><div>
+      <h2>Encontrar um paciente</h2>
+      <p>Na aba <b>Pacientes</b>, o campo de cima busca por nome ou telefone. Cada linha mostra a origem, o telefone e, se tiver, o aviso de alergia.</p>
+    </div></div>
+    <p>Toque no nome para abrir a ficha. Para cadastrar alguém com a ficha completa desde o início, use o botão <b>Novo paciente</b> no fim da lista. Ele pede nome, telefone, nascimento, origem, alergias e observações.</p>
+    <div class="nota">
+      <strong>Dois caminhos para cadastrar, de propósito.</strong>
+      No meio da conversa do WhatsApp, cadastre pelo formulário de horário, que pede só o essencial. Com tempo, use <b>Novo paciente</b> e preencha tudo. Dá no mesmo: a ficha é a mesma, e você pode completar depois em <b>editar dados</b>.
+    </div>
+  </section>
+
+  <!-- ===================== 5 ===================== -->
+  <section id="ficha">
+    <div class="sec-head"><div class="sec-num">5</div><div>
+      <h2>A ficha do paciente</h2>
+      <p>É a "pasta" dele: tudo o que você já fez, as fotos e o desenho da boca, numa tela só.</p>
+    </div></div>
+
+    <div class="cols">
+      <div style="display:flex;flex-direction:column;gap:18px">
+        <ul class="bullets">
+          <li><b>Alergia aparece em vermelho</b>, sempre no topo, antes de qualquer outra informação.</li>
+          <li><b>Atendimentos</b> e <b>Total</b> mostram quantas vezes ele veio e quanto já gerou.</li>
+          <li><b>Boca</b> é o odontograma do histórico. O ponto dourado embaixo do número marca os dentes já tratados. Toque num dente e aparece o que foi feito nele e quando.</li>
+          <li><b>Histórico</b> lista cada atendimento com data, dentes, procedimento e valor.</li>
+          <li><b>editar dados</b> abre a ficha para corrigir telefone, origem, alergias e o resto.</li>
+          <li><b>Exportar PDF</b> gera o prontuário completo e salva no seu Drive, numa pasta chamada Prontuários — PDF.</li>
+        </ul>
+        <div class="nota">
+          <strong>O odontograma da ficha é só de leitura.</strong>
+          Ali você consulta o que já foi feito. Para marcar dentes de um atendimento novo, use o botão <b>Novo atendimento</b>.
+        </div>
+      </div>
+
+      <div>
+        <div class="device">
+          <div class="screen">
+            <div class="s-head"><div class="s-brand">Consultório<small>Prontuário</small></div><span class="s-link">planilha</span></div>
+            <div class="s-body">
+              <div class="s-hint">‹ Pacientes</div>
+              <div class="s-card">
+                <div class="s-ttl" style="font-size:14px">Marina Souza</div>
+                <div class="s-meta" style="white-space:normal">Consultório próprio · (11) 98888-1234 · 34 anos</div>
+                <div class="s-alerta" style="margin-top:7px">⚠ Alergia a látex</div>
+                <div class="s-hint" style="margin-top:7px;color:var(--gold);font-weight:600">editar dados</div>
+              </div>
+              <div class="s-kpis">
+                <div class="s-kpi"><span>Atendimentos</span><b>4</b></div>
+                <div class="s-kpi"><span>Total</span><b>R$ 1.550</b></div>
+              </div>
+              <div class="s-btn">Novo atendimento</div>
+              <div class="s-card">
+                <div class="s-ttl">Boca</div>
+                <div class="s-hint" style="margin-bottom:5px">Dente com ponto dourado já foi tratado.</div>
+                <div class="odonto" aria-hidden="true">
+                  <div class="arcada cima">
+                    <div class="quad"><div class="t">18<i></i></div><div class="t">17<i></i></div><div class="t h">16<i></i></div><div class="t">15<i></i></div><div class="t">14<i></i></div><div class="t">13<i></i></div><div class="t">12<i></i></div><div class="t h">11<i></i></div></div>
+                    <div class="quad"><div class="t">21<i></i></div><div class="t">22<i></i></div><div class="t">23<i></i></div><div class="t">24<i></i></div><div class="t">25<i></i></div><div class="t h">26<i></i></div><div class="t">27<i></i></div><div class="t">28<i></i></div></div>
+                  </div>
+                  <div class="eixo"><span>direita</span><span>esquerda</span></div>
+                  <div class="arcada baixo">
+                    <div class="quad"><div class="t">48<i></i></div><div class="t">47<i></i></div><div class="t h">46<i></i></div><div class="t">45<i></i></div><div class="t">44<i></i></div><div class="t">43<i></i></div><div class="t">42<i></i></div><div class="t">41<i></i></div></div>
+                    <div class="quad"><div class="t">31<i></i></div><div class="t">32<i></i></div><div class="t">33<i></i></div><div class="t">34<i></i></div><div class="t">35<i></i></div><div class="t">36<i></i></div><div class="t">37<i></i></div><div class="t">38<i></i></div></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="s-tabbar"><span>Hoje</span><span class="on">Pacientes</span></div>
+          </div>
+        </div>
+        <p class="device-cap">A ficha. A alergia vem antes de tudo, e a boca mostra o histórico.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== 6 ===================== -->
+  <section id="atender">
+    <div class="sec-head"><div class="sec-num">6</div><div>
+      <h2>Registrar um atendimento</h2>
+      <p>É o que substitui a anotação no papel. Entra por <b>atender</b> na agenda, ou por <b>Novo atendimento</b> na ficha.</p>
+    </div></div>
+
+    <div class="cols inverso">
+      <div>
+        <div class="device">
+          <div class="screen">
+            <div class="s-head"><div class="s-brand">Consultório<small>Prontuário</small></div><span class="s-link">planilha</span></div>
+            <div class="s-body">
+              <div>
+                <div class="s-ttl" style="font-size:13px;margin:0">Marina Souza</div>
+                <div class="s-lab" style="margin:2px 0 0">Consultório próprio</div>
+              </div>
+              <div class="s-card">
+                <div class="s-ttl">Dentes</div>
+                <div class="s-hint" style="margin-bottom:6px">Toque nos dentes com a caneta.</div>
+                <div class="s-seg" style="margin-bottom:7px"><span class="on">Adulto</span><span>Criança</span></div>
+                <div class="odonto" aria-hidden="true">
+                  <div class="arcada cima">
+                    <div class="quad"><div class="t">18<i></i></div><div class="t">17<i></i></div><div class="t sel">16<i></i></div><div class="t">15<i></i></div><div class="t">14<i></i></div><div class="t">13<i></i></div><div class="t">12<i></i></div><div class="t h">11<i></i></div></div>
+                    <div class="quad"><div class="t">21<i></i></div><div class="t">22<i></i></div><div class="t">23<i></i></div><div class="t">24<i></i></div><div class="t">25<i></i></div><div class="t sel">26<i></i></div><div class="t">27<i></i></div><div class="t">28<i></i></div></div>
+                  </div>
+                  <div class="eixo"><span>direita</span><span>esquerda</span></div>
+                  <div class="arcada baixo">
+                    <div class="quad"><div class="t">48<i></i></div><div class="t">47<i></i></div><div class="t h">46<i></i></div><div class="t">45<i></i></div><div class="t">44<i></i></div><div class="t">43<i></i></div><div class="t">42<i></i></div><div class="t">41<i></i></div></div>
+                    <div class="quad"><div class="t">31<i></i></div><div class="t">32<i></i></div><div class="t">33<i></i></div><div class="t">34<i></i></div><div class="t">35<i></i></div><div class="t">36<i></i></div><div class="t">37<i></i></div><div class="t">38<i></i></div></div>
+                  </div>
+                </div>
+                <div style="margin-top:6px;font-size:10.5px">Dentes 16, 26</div>
+              </div>
+              <div class="s-card">
+                <div class="s-lab">Procedimento</div>
+                <div class="s-pills"><span>Avaliação</span><span>Limpeza</span><span class="on">Restauração</span><span>Extração</span></div>
+                <div class="s-lab" style="margin-top:8px">Valor</div>
+                <div class="s-money"><small>R$</small>350,00</div>
+                <div class="s-hint" style="margin-top:4px">Sugestão da tabela: R$ 350,00. Dá para mudar à vontade.</div>
+                <div class="s-hint" style="margin-top:2px;color:var(--gold)">Entra como receita no financeiro (Consultório próprio).</div>
+              </div>
+              <div class="s-btn">Salvar atendimento</div>
+            </div>
+            <div class="s-tabbar"><span>Hoje</span><span class="on">Pacientes</span></div>
+          </div>
+        </div>
+        <p class="device-cap">Dois dentes marcados em dourado. O 11 e o 46 têm ponto: já foram tratados antes.</p>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:18px">
+        <ol class="passos">
+          <li><div><b>Marque os dentes com a caneta</b><em>Toque em cada dente. Pode marcar vários. Tocar de novo desmarca. Embaixo aparece a lista: "Dentes 16, 26". O <b>limpar seleção</b> zera tudo.</em></div></li>
+          <li><div><b>Confira se é Adulto ou Criança</b><em>Se o paciente tiver menos de 13 anos pela data de nascimento, já abre em Criança, com os 20 dentes de leite. Dá para trocar a qualquer momento.</em></div></li>
+          <li><div><b>Toque no procedimento</b><em>O valor da sua tabela já entra no campo. Trocando de procedimento, o valor troca junto.</em></div></li>
+          <li><div><b>Confira o valor</b><em>Pode mudar. Depois que você digita um valor, ele não é mais trocado automaticamente — passa a ser o seu.</em></div></li>
+          <li><div><b>Leia o aviso embaixo do valor</b><em>Ele diz se esse dinheiro vai entrar no financeiro ou ficar só no prontuário.</em></div></li>
+          <li><div><b>Confira a data</b><em>Já vem a de hoje. O botão <b>Hoje</b> volta para ela se você mexeu.</em></div></li>
+          <li><div><b>Escolha a forma de recebimento</b><em>Pix, dinheiro, cartão. Já vem marcado o Pix.</em></div></li>
+          <li><div><b>Escreva as observações</b><em>O que foi feito, o que ficou pendente, como o paciente reagiu. É o campo que mais te ajuda na próxima consulta.</em></div></li>
+          <li><div><b>Rabisque, se quiser</b><em>Em <b>Rabiscar à mão</b> tem um espaço de desenho livre. A caneta tem pressão: o traço engrossa quando você aperta. Tem <b>Desfazer traço</b> e <b>Apagar tudo</b>.</em></div></li>
+          <li><div><b>Salvar atendimento</b><em>Leva um ou dois segundos. Depois a ficha reabre com o atendimento novo no histórico, e um aviso embaixo conta o que aconteceu com o valor.</em></div></li>
+        </ol>
+        <div class="nota">
+          <strong>Veio pela agenda?</strong>
+          Salvando, o horário é marcado como <b>atendido</b> sozinho, e o botão <b>‹ Voltar</b> leva de volta para a agenda.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== 7 ===================== -->
+  <section id="fotos">
+    <div class="sec-head"><div class="sec-num">7</div><div>
+      <h2>Fotos de antes e depois</h2>
+      <p>As fotos ficam na ficha do paciente, na parte de baixo.</p>
+    </div></div>
+
+    <div class="cols">
+      <div style="display:flex;flex-direction:column;gap:18px">
+        <ol class="passos">
+          <li><div><b>Escolha primeiro o momento</b><em><b>Antes</b>, <b>Depois</b> ou <b>Registro</b>. Essa ordem importa: a etiqueta da foto é a que estiver marcada no momento do envio.</em></div></li>
+          <li><div><b>Toque em Escolher foto</b><em>Abre a câmera ou as fotos do aparelho.</em></div></li>
+          <li><div><b>Espere o "Enviando..."</b><em>O app reduz a imagem no próprio aparelho antes de subir. É isso que deixa rápido no 4G e economiza espaço no Drive.</em></div></li>
+        </ol>
+        <ul class="bullets">
+          <li>Tocar na foto abre ela inteira, em tamanho original.</li>
+          <li>O <b>✕</b> no canto apaga. A foto vai para a lixeira do Drive, onde fica 30 dias — se apagar errado, dá para recuperar.</li>
+          <li>As fotos ficam no seu Drive, na pasta <code>Prontuário — Fotos</code>, numa subpasta por paciente.</li>
+        </ul>
+      </div>
+
+      <div>
+        <div class="device" style="max-width:260px">
+          <div class="screen">
+            <div class="s-body">
+              <div class="s-card">
+                <div class="s-ttl">Fotos</div>
+                <div class="s-hint" style="margin-bottom:7px">Antes e depois.</div>
+                <div class="s-fotos">
+                  <div class="s-foto a"><span>Antes · 04/11</span></div>
+                  <div class="s-foto b"><span>Depois · 18/11</span></div>
+                  <div class="s-foto c"><span>Registro · 18/11</span></div>
+                </div>
+                <div class="s-pills" style="margin-top:8px"><span class="on">Antes</span><span>Depois</span><span>Registro</span></div>
+                <div style="margin-top:7px;border:1px dashed var(--line);border-radius:7px;padding:8px;text-align:center;font-size:10px;color:var(--ink-2)">Escolher foto</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="device-cap">Marque Antes ou Depois e só então escolha a foto.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== 8 ===================== -->
+  <section id="dinheiro">
+    <div class="sec-head"><div class="sec-num">8</div><div>
+      <h2>Como o dinheiro aparece no financeiro</h2>
+      <p>O prontuário conversa com o app de receitas e despesas que você já usa. A regra é simples: <b>só vira receita o que cai na sua conta</b>.</p>
+    </div></div>
+
+    <div class="tabela-wrap">
+      <table>
+        <thead><tr><th>Origem do paciente</th><th>O que acontece ao salvar</th><th>Por quê</th></tr></thead>
+        <tbody>
+          <tr><td>Consultório próprio</td><td>A receita entra no financeiro na hora</td><td>O paciente paga direto para você</td></tr>
+          <tr><td>Consultório da tia</td><td>O valor fica registrado só no prontuário</td><td>O dinheiro chega no pagamento semanal da sua tia</td></tr>
+          <tr><td>SouSmile</td><td>O valor fica registrado só no prontuário</td><td>O dinheiro chega no depósito mensal da SouSmile</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p>Para a tia e a SouSmile, você lança o <b>depósito</b> no app financeiro quando ele cair na conta, como já fazia. Se o prontuário lançasse cada atendimento além do depósito, o mesmo dinheiro apareceria duas vezes e o lucro do mês sairia errado.</p>
+
+    <div class="nota">
+      <strong>O que você não precisa mais fazer.</strong>
+      Para o seu consultório, nada de digitar o valor duas vezes. Salvou o atendimento, a receita já está no financeiro com a categoria e o procedimento certos, e com o nome do paciente na descrição.
+    </div>
+    <div class="nota cuidado">
+      <strong>Apagar um atendimento apaga a receita junto.</strong>
+      Se o atendimento tinha valor lançado no financeiro, apagar o atendimento tira aquela receita de lá também. O app avisa na pergunta de confirmação, com o valor. Isso é de propósito: dinheiro não pode ficar contado sem o procedimento que o gerou.
+    </div>
+  </section>
+
+  <!-- ===================== 9 ===================== -->
+  <section id="lembrete">
+    <div class="sec-head"><div class="sec-num">9</div><div>
+      <h2>O lembrete no WhatsApp</h2>
+      <p>De manhã, o app te mostra quem tem consulta amanhã com a mensagem já escrita. Você toca, o seu WhatsApp abre com o texto pronto, você aperta enviar. Um toque por paciente, uma vez ao dia.</p>
+    </div></div>
+
+    <div class="nota">
+      <strong>O app nunca manda mensagem sozinho.</strong>
+      Ele escreve e abre o WhatsApp; quem envia é você. A mensagem sai do seu número de sempre, o paciente responde direto para você, e não custa nada.
+    </div>
+
+    <div class="cols">
+      <div style="display:flex;flex-direction:column;gap:18px">
+        <ol class="passos">
+          <li><div><b>Abra o app de manhã</b><em>Na aba Hoje, acima do dia, aparece o quadro dourado <b>Lembretes para enviar</b>. Ele só aparece quando há alguém para avisar.</em></div></li>
+          <li><div><b>Toque em <span style="color:var(--gold)">enviar</span> na linha do paciente</b><em>O WhatsApp abre na conversa dele, com a mensagem já escrita.</em></div></li>
+          <li><div><b>Aperte enviar no WhatsApp</b><em>Como em qualquer conversa sua. Nada sai sem esse aperto.</em></div></li>
+          <li><div><b>Volte para o app e faça o próximo</b><em>Quem já foi avisado sai do quadro. Quando acaba, o quadro desaparece.</em></div></li>
+        </ol>
+        <div class="nota">
+          <strong>Tocou sem querer? Use o <b>desfazer</b>.</strong>
+          O app marca como enviado no momento em que você toca — ele não tem como saber se você apertou enviar lá dentro. Se desistiu, ou se o WhatsApp não abriu, toque em <b>desfazer</b> e o paciente volta para o quadro.
+        </div>
+      </div>
+
+      <div>
+        <div class="device">
+          <div class="screen">
+            <div class="s-head"><div class="s-brand">Consultório<small>Prontuário</small></div><span class="s-link">planilha</span></div>
+            <div class="s-body">
+              <div class="s-card aviso">
+                <div class="s-ttl">Lembretes para enviar</div>
+                <div class="s-hint" style="margin-bottom:5px">Toque em enviar: o WhatsApp abre com o texto pronto, você só confirma.</div>
+                <div class="s-row">
+                  <div class="s-hora">10:00</div>
+                  <div class="s-main"><div class="s-nome">Marina Souza</div><div class="s-meta">amanhã · Restauração</div></div>
+                  <span class="s-env">enviar</span>
+                </div>
+                <div class="s-row">
+                  <div class="s-hora">11:30</div>
+                  <div class="s-main"><div class="s-nome">Pedro Alves</div><div class="s-meta">amanhã · falta o telefone</div></div>
+                  <span class="s-act">ficha</span>
+                </div>
+              </div>
+              <div class="s-day"><i>‹</i><b>Hoje · terça, 2 de dezembro</b><i>›</i></div>
+              <div class="s-card">
+                <div class="s-row">
+                  <div class="s-hora">09:00</div>
+                  <div class="s-main"><div class="s-nome">Helena Costa</div><div class="s-meta">Avaliação</div></div>
+                  <span class="s-act">atender</span><span class="s-x">✕</span>
+                </div>
+              </div>
+            </div>
+            <div class="s-tabbar"><span class="on">Hoje</span><span>Pacientes</span></div>
+          </div>
+        </div>
+        <p class="device-cap">O quadro dos lembretes fica acima da agenda do dia. O Pedro está sem telefone na ficha, então aparece o atalho para completar.</p>
+      </div>
+    </div>
+
+    <p>A mensagem fica assim, com o nome, o dia e a hora preenchidos:</p>
+    <div class="nota" style="border-left-color:var(--teal)">
+      Olá, Marina! Confirmando sua consulta com a Dra. Beatriz no dia 03/12 às 10:00. Se precisar remarcar, é só avisar.
+    </div>
+
+    <ul class="bullets">
+      <li>O quadro mostra quem tem consulta <b>de agora até o fim de amanhã</b>. Assim, abrindo o app a qualquer hora da manhã, as consultas de amanhã já estão lá.</li>
+      <li><b>Paciente sem telefone na ficha</b> aparece no quadro do mesmo jeito, marcado <b>falta o telefone</b>, com o botão <b>ficha</b> para você completar. Completando, ele volta com o botão enviar.</li>
+      <li>Na agenda, embaixo do nome, aparece <b>lembrete enviado</b> com a hora. Quem ainda não recebeu aparece como <b>lembrete pendente</b>.</li>
+      <li>Cada horário recebe uma mensagem só. Horário cancelado ou já atendido não entra no quadro.</li>
+      <li>Mudando o dia ou a hora de um horário, ele volta para o quadro, para você avisar a mudança.</li>
+      <li>Funciona melhor no celular, onde o WhatsApp está instalado. No iPad sem WhatsApp, abre a versão do navegador.</li>
+    </ul>
+
+    <div class="nota">
+      <strong>"Lembrete enviado" não quer dizer que o paciente confirmou.</strong>
+      É só a hora em que a mensagem saiu. A resposta dele chega no seu WhatsApp normalmente, como qualquer conversa — o app não lê as respostas.
+    </div>
+
+    <div class="nota cuidado">
+      <strong>Quer mudar o texto da mensagem, ou parar de usar o quadro? Avise o Lorenzo.</strong>
+      Os dois ficam na planilha, na aba Config, e ele ajusta em um minuto. Existe também a opção de a mensagem sair sozinha, sem o seu toque — ela tem custo por mensagem e depende de autorização do WhatsApp, e é a pergunta 1 da proposta.
+    </div>
+  </section>
+
+  <!-- ===================== 10 ===================== -->
+  <section id="precos">
+    <div class="sec-head"><div class="sec-num">10</div><div>
+      <h2>Mudar seus preços</h2>
+      <p>Os valores que o app sugere ficam numa planilha, não dentro do programa. Você mesma muda, quando quiser.</p>
+    </div></div>
+    <ol class="passos">
+      <li><div><b>Toque em "planilha", no canto de cima do app</b><em>Abre a planilha do prontuário no Google Sheets.</em></div></li>
+      <li><div><b>Vá na aba Preços</b><em>Nas abas de baixo da planilha.</em></div></li>
+      <li><div><b>Mude o valor na frente de cada procedimento</b><em>Deixar <b>0</b> significa "não sugere nada, eu digito na hora". Bom para o que varia muito.</em></div></li>
+      <li><div><b>Feche e abra o app</b><em>Ele lê a lista nova toda vez que abre.</em></div></li>
+    </ol>
+    <div class="nota cuidado">
+      <strong>Criando um procedimento novo, avise o Lorenzo.</strong>
+      O nome do procedimento aqui tem que ser igual ao da planilha do financeiro. Se ficar diferente, a receita é lançada, mas vai para uma categoria que o painel do financeiro não reconhece.
+    </div>
+  </section>
+
+  <!-- ===================== 11 ===================== -->
+  <section id="errou">
+    <div class="sec-head"><div class="sec-num">11</div><div>
+      <h2>Quando errar alguma coisa</h2>
+      <p>Tudo tem conserto, e nada precisa de ajuda técnica.</p>
+    </div></div>
+    <dl class="faq">
+      <div><dt>Valor errado num atendimento</dt><dd>No histórico da ficha, toque no <b>✕</b> para apagar o atendimento e lance de novo com o valor certo. Se ele tinha receita no financeiro, ela sai junto.</dd></div>
+      <div><dt>Procedimento ou dente errado</dt><dd>Mesmo caminho: apague o atendimento e registre de novo. É mais rápido do que parece.</dd></div>
+      <div><dt>Telefone, nome ou origem errados</dt><dd>Na ficha, toque em <b>editar dados</b>. Corrigir a origem só muda os atendimentos novos, não os que já foram lançados.</dd></div>
+      <div><dt>Horário no dia errado</dt><dd>Apague com o <b>✕</b> na agenda e marque de novo.</dd></div>
+      <div><dt>Apagou uma foto sem querer</dt><dd>Ela está na lixeira do seu Google Drive por 30 dias. Dá para restaurar de lá.</dd></div>
+      <div><dt>Cadastrou o mesmo paciente duas vezes</dt><dd>Use a ficha que tem o histórico e apague a outra na planilha, na aba Pacientes. Se as duas já tiverem atendimento, chame o Lorenzo para juntar.</dd></div>
+      <div><dt>O app não abre</dt><dd>Quase sempre é internet. Confira a conexão e tente de novo. Persistindo, abra o link no Safari em vez do ícone.</dd></div>
+      <div><dt>Demorou para salvar</dt><dd>Um ou dois segundos é o normal. Espere o aviso aparecer antes de tocar de novo, para não salvar duas vezes.</dd></div>
+    </dl>
+  </section>
+
+  <!-- ===================== 12 ===================== -->
+  <section id="cuidados">
+    <div class="sec-head"><div class="sec-num">12</div><div>
+      <h2>Cuidados com a planilha</h2>
+      <p>O link <b>planilha</b> no topo do app abre tudo o que está guardado. Pode olhar à vontade — é sua. Só tem três coisas para não fazer.</p>
+    </div></div>
+    <ul class="bullets">
+      <li><b>Não apague nem mexa na coluna ID.</b> É por ela que o app encontra a linha certa quando você apaga algo. Sem ela, o app apaga a coisa errada.</li>
+      <li><b>Não renomeie um procedimento que já tem atendimento.</b> O histórico fica dividido em dois nomes e os totais param de fechar. Para renomear, fale com o Lorenzo.</li>
+      <li><b>Não apague as abas</b> Pacientes, Procedimentos, Fotos, Agenda, Preços e Config. O app precisa das seis.</li>
+    </ul>
+    <div class="nota">
+      <strong>Corrigir texto na planilha pode.</strong>
+      Um nome escrito errado, uma observação, um telefone: pode corrigir direto na planilha, sem problema. O cuidado é com IDs, nomes de procedimento e as abas.
+    </div>
+  </section>
+
+  <!-- ===================== 13 ===================== -->
+  <section id="perguntas">
+    <div class="sec-head"><div class="sec-num">13</div><div>
+      <h2>Perguntas rápidas</h2>
+    </div></div>
+    <dl class="faq">
+      <div><dt>Funciona no celular e no iPad ao mesmo tempo?</dt><dd>Sim, e é a mesma informação nos dois. O que você salva no iPad aparece no celular na próxima vez que abrir.</dd></div>
+      <div><dt>Preciso da caneta do iPad?</dt><dd>Não. O dedo funciona. A caneta é mais precisa nos dentes, e é o único jeito de rabiscar à mão.</dd></div>
+      <div><dt>Alguém mais consegue ver os prontuários?</dt><dd>Não. O app está publicado como "Somente eu" e abre apenas na sua conta Google. Nem o link funciona em outra conta.</dd></div>
+      <div><dt>Quanto custa por mês?</dt><dd>Nada. O app roda na sua conta Google, dentro do plano gratuito, e o lembrete sai do seu WhatsApp como qualquer mensagem sua. Só passaria a ter custo se você escolher a opção em que a mensagem sai sozinha, que é a pergunta 1 da proposta.</dd></div>
+      <div><dt>E se o Drive encher?</dt><dd>Você tem 15 GB grátis. Com as fotos reduzidas, dá anos. Quando chegar perto, dá para comprar mais espaço por alguns reais por mês ou arquivar as fotos antigas.</dd></div>
+      <div><dt>Dá para o paciente marcar sozinho?</dt><dd>Hoje não. É possível construir depois: uma página pública onde ele pede horário e você aprova no app. Vale decidir depois de um mês de uso, para ver se o incômodo é real.</dd></div>
+      <div><dt>Tem inteligência artificial no app?</dt><dd>Não. Ele lê e grava na sua planilha, e mais nada. No lembrete, ele só escreve o texto e abre o seu WhatsApp — quem envia é você, e ninguém conversa com o paciente além de você.</dd></div>
+      <div><dt>E se eu quiser mudar alguma coisa?</dt><dd>Preços e categorias você mesma muda na planilha. Telas e comportamento, fale com o Lorenzo.</dd></div>
+    </dl>
+  </section>
+
+  <footer>Manual de uso do Prontuário · novembro de 2026</footer>
+</div>
+</body>
+</html>

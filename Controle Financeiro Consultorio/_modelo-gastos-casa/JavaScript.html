@@ -1,0 +1,338 @@
+<script>
+(function () {
+  'use strict';
+
+  var CATEGORY_COLORS = {
+    'Mercado': 'var(--cat-mercado)',
+    'Condominio': 'var(--cat-condominio)',
+    'Faxineira': 'var(--cat-faxineira)',
+    'Cozinheira': 'var(--cat-cozinheira)',
+    'Luz': 'var(--cat-luz)',
+    'Vivo': 'var(--cat-vivo)',
+    'Investimentos': 'var(--cat-investimentos)',
+    'Imprevistos': 'var(--cat-imprevistos)',
+    'IPTU': 'var(--cat-iptu)'
+  };
+  var MONTH_NAMES = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+
+  var fmtBRL = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 });
+  var fmtBRLPrecise = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+
+  var state = {
+    options: { categories: [], people: [] },
+    selectedCategory: null,
+    selectedPerson: null,
+    expenses: null,
+    selectedMonth: null
+  };
+
+  // ---------- Tabs ----------
+  function switchTab(viewId) {
+    document.querySelectorAll('.view').forEach(function (el) { el.classList.remove('active'); });
+    document.getElementById(viewId).classList.add('active');
+    document.querySelectorAll('nav.tabbar button').forEach(function (btn) {
+      btn.classList.toggle('active', btn.dataset.view === viewId);
+    });
+    if (viewId === 'view-dashboard') refreshDashboard();
+  }
+  document.getElementById('tab-add').addEventListener('click', function () { switchTab('view-add'); });
+  document.getElementById('tab-dashboard').addEventListener('click', function () { switchTab('view-dashboard'); });
+
+  // ---------- Toast ----------
+  var toastTimer;
+  function showToast(msg) {
+    var el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.classList.remove('show'); }, 2200);
+  }
+
+  // ---------- Form ----------
+  function renderPills(containerId, items, onSelect) {
+    var container = document.getElementById(containerId);
+    container.innerHTML = '';
+    items.forEach(function (item) {
+      var pill = document.createElement('div');
+      pill.className = 'pill';
+      pill.textContent = item;
+      pill.addEventListener('click', function () {
+        container.querySelectorAll('.pill').forEach(function (p) { p.classList.remove('active'); });
+        pill.classList.add('active');
+        onSelect(item);
+      });
+      container.appendChild(pill);
+    });
+  }
+
+  function initForm() {
+    document.getElementById('input-data').valueAsDate = new Date();
+    renderPills('category-pills', state.options.categories, function (v) { state.selectedCategory = v; });
+    renderPills('people-pills', state.options.people, function (v) { state.selectedPerson = v; });
+  }
+
+  document.getElementById('btn-submit').addEventListener('click', function () {
+    var descricao = document.getElementById('input-descricao').value.trim();
+    var valor = document.getElementById('input-valor').value;
+    var data = document.getElementById('input-data').value;
+
+    if (!state.selectedCategory) return showToast('Escolha uma categoria');
+    if (!valor || Number(valor) <= 0) return showToast('Informe o valor');
+    if (!data) return showToast('Informe a data');
+    if (!state.selectedPerson) return showToast('Escolha quem pagou');
+
+    var btn = document.getElementById('btn-submit');
+    btn.disabled = true;
+    btn.textContent = 'Salvando...';
+
+    google.script.run
+      .withSuccessHandler(function () {
+        showToast('Gasto adicionado!');
+        document.getElementById('input-descricao').value = '';
+        document.getElementById('input-valor').value = '';
+        btn.disabled = false;
+        btn.textContent = 'Adicionar gasto';
+        state.expenses = null; // força recarregar no painel
+      })
+      .withFailureHandler(function (err) {
+        showToast('Erro: ' + err.message);
+        btn.disabled = false;
+        btn.textContent = 'Adicionar gasto';
+      })
+      .addExpense({
+        tipo: state.selectedCategory,
+        descricao: descricao,
+        valor: valor,
+        data: data,
+        quemPagou: state.selectedPerson
+      });
+  });
+
+  // ---------- Dashboard ----------
+  function monthKey(dateStr) {
+    return dateStr.slice(0, 7); // YYYY-MM
+  }
+  function monthLabel(key) {
+    var parts = key.split('-');
+    return MONTH_NAMES[parseInt(parts[1], 10) - 1] + ' ' + parts[0];
+  }
+
+  function loadExpenses(callback) {
+    if (state.expenses) return callback();
+    google.script.run
+      .withSuccessHandler(function (data) {
+        state.expenses = data;
+        callback();
+      })
+      .withFailureHandler(function (err) { showToast('Erro ao carregar: ' + err.message); })
+      .getExpenses();
+  }
+
+  function refreshDashboard() {
+    loadExpenses(function () {
+      populateMonthSelect();
+      renderDashboardForMonth(state.selectedMonth);
+    });
+  }
+
+  function populateMonthSelect() {
+    var keys = {};
+    state.expenses.forEach(function (e) { if (e.data) keys[monthKey(e.data)] = true; });
+    var sorted = Object.keys(keys).sort().reverse();
+    if (sorted.length === 0) return;
+    if (!state.selectedMonth || sorted.indexOf(state.selectedMonth) === -1) {
+      state.selectedMonth = sorted[0];
+    }
+    var select = document.getElementById('month-select');
+    select.innerHTML = '';
+    sorted.forEach(function (key) {
+      var opt = document.createElement('option');
+      opt.value = key;
+      opt.textContent = monthLabel(key);
+      if (key === state.selectedMonth) opt.selected = true;
+      select.appendChild(opt);
+    });
+    select.onchange = function () {
+      state.selectedMonth = select.value;
+      renderDashboardForMonth(state.selectedMonth);
+    };
+  }
+
+  function renderDashboardForMonth(month) {
+    var monthExpenses = state.expenses.filter(function (e) { return e.data && monthKey(e.data) === month; });
+
+    var total = 0, totalLorenzo = 0, totalGiovana = 0;
+    var byCategory = {};
+    monthExpenses.forEach(function (e) {
+      total += e.valor;
+      if (e.quemPagou === 'Lorenzo') totalLorenzo += e.valor;
+      if (e.quemPagou === 'Giovana') totalGiovana += e.valor;
+      byCategory[e.tipo] = (byCategory[e.tipo] || 0) + e.valor;
+    });
+
+    document.getElementById('kpi-total').textContent = fmtBRL.format(total);
+    document.getElementById('kpi-per-person').textContent = fmtBRL.format(total / 2);
+    document.getElementById('kpi-lorenzo').textContent = fmtBRL.format(totalLorenzo);
+    document.getElementById('kpi-giovana').textContent = fmtBRL.format(totalGiovana);
+
+    renderBalance(total, totalLorenzo, totalGiovana);
+    renderCategoryBars(byCategory);
+    renderTrend();
+    renderTxList(monthExpenses);
+  }
+
+  function renderBalance(total, totalLorenzo, totalGiovana) {
+    var card = document.getElementById('balance-card');
+    var textEl = document.getElementById('balance-text');
+    if (total === 0) { card.style.display = 'none'; return; }
+    card.style.display = 'block';
+    var half = total / 2;
+    var diff = totalLorenzo - half; // positivo = Lorenzo pagou a mais
+    if (Math.abs(diff) < 0.01) {
+      textEl.innerHTML = 'Contas equilibradas — ninguém deve nada.';
+    } else if (diff > 0) {
+      textEl.innerHTML = 'Giovana deve <strong>' + fmtBRLPrecise.format(diff) + '</strong> para Lorenzo.';
+    } else {
+      textEl.innerHTML = 'Lorenzo deve <strong>' + fmtBRLPrecise.format(-diff) + '</strong> para Giovana.';
+    }
+  }
+
+  function renderCategoryBars(byCategory) {
+    var container = document.getElementById('category-bars');
+    container.innerHTML = '';
+    var entries = Object.keys(byCategory).map(function (k) { return [k, byCategory[k]]; });
+    entries.sort(function (a, b) { return b[1] - a[1]; });
+
+    if (entries.length === 0) {
+      container.innerHTML = '<div class="empty-state">Sem lançamentos neste mês.</div>';
+      return;
+    }
+    var max = entries[0][1];
+    entries.forEach(function (entry) {
+      var row = document.createElement('div');
+      row.className = 'bar-row';
+      var pct = max > 0 ? (entry[1] / max) * 100 : 0;
+      var color = CATEGORY_COLORS[entry[0]] || 'var(--text-muted)';
+      row.innerHTML =
+        '<div class="bar-label">' + entry[0] + '</div>' +
+        '<div class="bar-track"><div class="bar-fill" style="width:' + pct + '%;background:' + color + ';"></div></div>' +
+        '<div class="bar-value">' + fmtBRL.format(entry[1]) + '</div>';
+      container.appendChild(row);
+    });
+  }
+
+  function renderTrend() {
+    var byMonth = {};
+    state.expenses.forEach(function (e) {
+      if (!e.data) return;
+      var k = monthKey(e.data);
+      byMonth[k] = (byMonth[k] || 0) + e.valor;
+    });
+    var keys = Object.keys(byMonth).sort();
+    var last12 = keys.slice(-12);
+    var values = last12.map(function (k) { return byMonth[k]; });
+
+    var svg = document.getElementById('trend-svg');
+    var tooltip = document.getElementById('trend-tooltip');
+    svg.innerHTML = '';
+    if (values.length === 0) return;
+
+    var W = 320, H = 140, padX = 10, padY = 16;
+    svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+
+    var max = Math.max.apply(null, values) || 1;
+    var min = 0;
+    var stepX = last12.length > 1 ? (W - padX * 2) / (last12.length - 1) : 0;
+
+    function xAt(i) { return padX + i * stepX; }
+    function yAt(v) { return H - padY - ((v - min) / (max - min || 1)) * (H - padY * 2); }
+
+    // baseline
+    var baseline = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+    baseline.setAttribute('x1', padX); baseline.setAttribute('x2', W - padX);
+    baseline.setAttribute('y1', H - padY); baseline.setAttribute('y2', H - padY);
+    baseline.setAttribute('stroke', 'var(--gridline)');
+    baseline.setAttribute('stroke-width', '1');
+    svg.appendChild(baseline);
+
+    var points = values.map(function (v, i) { return xAt(i) + ',' + yAt(v); }).join(' ');
+    var polyline = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
+    polyline.setAttribute('points', points);
+    polyline.setAttribute('fill', 'none');
+    polyline.setAttribute('stroke', 'var(--cat-mercado)');
+    polyline.setAttribute('stroke-width', '2');
+    polyline.setAttribute('stroke-linecap', 'round');
+    polyline.setAttribute('stroke-linejoin', 'round');
+    svg.appendChild(polyline);
+
+    values.forEach(function (v, i) {
+      var circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      circle.setAttribute('cx', xAt(i));
+      circle.setAttribute('cy', yAt(v));
+      circle.setAttribute('r', 4);
+      circle.setAttribute('fill', 'var(--surface-1)');
+      circle.setAttribute('stroke', 'var(--cat-mercado)');
+      circle.setAttribute('stroke-width', '2');
+      circle.style.cursor = 'pointer';
+
+      circle.addEventListener('mouseenter', function (ev) { showTrendTooltip(ev, last12[i], v); });
+      circle.addEventListener('touchstart', function (ev) { showTrendTooltip(ev, last12[i], v); });
+      svg.appendChild(circle);
+    });
+
+    function showTrendTooltip(ev, key, value) {
+      var rect = svg.getBoundingClientRect();
+      var cx = parseFloat(ev.target.getAttribute('cx'));
+      var cy = parseFloat(ev.target.getAttribute('cy'));
+      tooltip.textContent = monthLabel(key) + ': ' + fmtBRL.format(value);
+      tooltip.style.left = (cx / W) * rect.width + 'px';
+      tooltip.style.top = (cy / H) * rect.height + 'px';
+      tooltip.style.opacity = '1';
+      clearTimeout(tooltip._t);
+      tooltip._t = setTimeout(function () { tooltip.style.opacity = '0'; }, 1800);
+    }
+  }
+
+  function renderTxList(monthExpenses) {
+    var container = document.getElementById('tx-list');
+    container.innerHTML = '';
+    if (monthExpenses.length === 0) {
+      container.innerHTML = '<div class="empty-state">Sem lançamentos neste mês.</div>';
+      return;
+    }
+    var sorted = monthExpenses.slice().sort(function (a, b) { return b.data.localeCompare(a.data); });
+    sorted.forEach(function (e) {
+      var row = document.createElement('div');
+      row.className = 'tx-row';
+      var color = CATEGORY_COLORS[e.tipo] || 'var(--text-muted)';
+      var dateLabel = e.data.split('-').reverse().join('/');
+      row.innerHTML =
+        '<div class="tx-dot" style="background:' + color + ';"></div>' +
+        '<div class="tx-main">' +
+          '<div class="tx-desc">' + (e.descricao || e.tipo) + '</div>' +
+          '<div class="tx-meta">' + e.tipo + ' · ' + dateLabel + ' · ' + e.quemPagou + '</div>' +
+        '</div>' +
+        '<div class="tx-value">' + fmtBRL.format(e.valor) + '</div>' +
+        '<button class="tx-delete" title="Excluir">✕</button>';
+      row.querySelector('.tx-delete').addEventListener('click', function () {
+        if (!confirm('Excluir "' + (e.descricao || e.tipo) + '"?')) return;
+        google.script.run
+          .withSuccessHandler(function () {
+            showToast('Excluído');
+            state.expenses = null;
+            refreshDashboard();
+          })
+          .withFailureHandler(function (err) { showToast('Erro: ' + err.message); })
+          .deleteExpense(e.id);
+      });
+      container.appendChild(row);
+    });
+  }
+
+  // ---------- Init ----------
+  google.script.run.withSuccessHandler(function (options) {
+    state.options = options;
+    initForm();
+  }).getFormOptions();
+})();
+</script>

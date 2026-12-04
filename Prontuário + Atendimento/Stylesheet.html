@@ -1,0 +1,880 @@
+<style>
+  /* ============================================================
+     Paleta Duo Vitta Odontologia — a mesma do app financeiro,
+     para os dois ícones no iPad parecerem o mesmo sistema.
+       ouro primário #AC7730 · ouro claro #EDC078 · creme #FDFBF6 / #FBF8F1
+       bege #EEEBE2 · tinta #303030 · fonte DM Sans + Lustria
+     ============================================================ */
+
+  :root {
+    color-scheme: light;
+
+    --surface-1:      #FDFBF6;  /* cartões */
+    --surface-page:   #FBF8F1;  /* fundo */
+    --surface-sunken: #EEEBE2;  /* trilhos, dentes sem marca */
+    --text-primary:   #303030;
+    --text-secondary: #615F5D;
+    --text-muted:     #8A8378;
+    --gridline:       #EBE7E3;
+    --baseline:       #CFCBC5;
+    --border:         rgba(48,48,48,0.10);
+
+    --gold:           #AC7730;
+    --gold-soft:      #EDC078;
+    --gold-wash:      #F6EDDF;
+
+    --teal:           #009A7C;  /* a segunda cor da marca, já validada p/ daltonismo */
+
+    --good:           #AC7730;
+    --bad:            #C0392B;
+    --bad-wash:       #FBEAE7;
+
+    --font-sans:  "DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --font-title: "Lustria", Georgia, "Times New Roman", serif;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+
+      --surface-1:      #1E1B17;
+      --surface-page:   #141210;
+      --surface-sunken: #2A251F;
+      --text-primary:   #F5F1EA;
+      --text-secondary: #C8C0B4;
+      --text-muted:     #978F82;
+      --gridline:       #2E2922;
+      --baseline:       #3C352C;
+      --border:         rgba(245,241,234,0.12);
+
+      --gold:           #D9A85C;
+      --gold-soft:      #EDC078;
+      --gold-wash:      #2E2519;
+
+      --teal:           #00A389;
+
+      --good:           #D9A85C;
+      --bad:            #E8705F;
+      --bad-wash:       #3A201C;
+    }
+  }
+
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--surface-page);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -webkit-text-size-adjust: 100%;
+  }
+  body { padding-bottom: 84px; }
+
+  header.app-header {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    background: var(--surface-page);
+    padding: 14px 16px 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  header.app-header h1 { margin: 0; font-size: 0; line-height: 0; }
+  header.app-header h1 .sub {
+    display: block;
+    font-family: var(--font-sans);
+    font-size: 10px;
+    line-height: 1.2;
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-top: 5px;
+  }
+  .sheet-link { font-size: 13px; color: var(--text-muted); text-decoration: none; }
+  .sheet-link:active { color: var(--gold); }
+
+  main { padding: 16px; max-width: 760px; margin: 0 auto; }
+
+  .card {
+    background: var(--surface-1);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px;
+    margin-bottom: 16px;
+  }
+
+  .view { display: none; }
+  .view.active { display: block; }
+
+  h2.section-title {
+    font-family: var(--font-title);
+    font-size: 16px;
+    color: var(--text-primary);
+    margin: 0 0 4px;
+    font-weight: 400;
+  }
+  .hint { font-size: 12px; color: var(--text-muted); margin: 0 0 12px; line-height: 1.45; }
+  .empty-state {
+    text-align: center;
+    color: var(--text-muted);
+    padding: 20px 0;
+    font-size: 14px;
+  }
+
+  /* ---------- Campos ---------- */
+
+  .field { margin-bottom: 18px; }
+  .field > label {
+    display: block;
+    font-size: 12px;
+    color: var(--text-secondary);
+    margin-bottom: 8px;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  .field .opt {
+    color: var(--text-muted);
+    font-weight: 400;
+    text-transform: none;
+    letter-spacing: 0;
+  }
+  .field-hint {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: 6px;
+    line-height: 1.4;
+  }
+
+  .field input, .field textarea, .field select {
+    width: 100%;
+    font-size: 16px;   /* 16px evita o zoom automático do Safari no foco */
+    padding: 12px;
+    border-radius: 10px;
+    border: 1px solid var(--baseline);
+    background: var(--surface-1);
+    color: var(--text-primary);
+    font-family: inherit;
+  }
+  .field textarea { resize: vertical; line-height: 1.45; }
+  .field input:focus-visible, .field textarea:focus-visible {
+    outline: 2px solid var(--gold);
+    outline-offset: 1px;
+  }
+
+  .money-input { position: relative; }
+  .money-prefix {
+    position: absolute;
+    left: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 18px;
+    color: var(--text-muted);
+    pointer-events: none;
+  }
+  .money-input input {
+    padding: 14px 14px 14px 46px;
+    font-size: 28px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    background: var(--gold-wash);
+    border-color: transparent;
+  }
+
+  .date-row { display: flex; gap: 8px; }
+  .date-row input { flex: 1; min-width: 0; }
+
+  .segmented { display: flex; gap: 8px; margin-bottom: 16px; }
+  .segmented .seg {
+    flex: 1;
+    padding: 13px 0;
+    font-size: 15px;
+    font-weight: 600;
+    font-family: inherit;
+    border-radius: 10px;
+    border: 1px solid var(--baseline);
+    background: var(--surface-1);
+    color: var(--text-secondary);
+    cursor: pointer;
+  }
+  .segmented .seg.active {
+    background: var(--gold);
+    border-color: var(--gold);
+    color: #fff;
+  }
+
+  .pill-group { display: flex; flex-wrap: wrap; gap: 8px; }
+  .pill {
+    padding: 10px 14px;
+    border-radius: 999px;
+    border: 1px solid var(--baseline);
+    background: var(--surface-1);
+    color: var(--text-secondary);
+    font-size: 14px;
+    font-family: inherit;
+    cursor: pointer;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .pill.active {
+    background: var(--text-primary);
+    color: var(--surface-1);
+    border-color: var(--text-primary);
+    font-weight: 600;
+  }
+
+  /* ---------- Botões ---------- */
+
+  button.primary {
+    width: 100%;
+    padding: 16px;
+    border-radius: 10px;
+    border: none;
+    background: var(--gold);
+    color: #fff;
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    font-family: inherit;
+    cursor: pointer;
+    margin-bottom: 16px;
+  }
+  button.primary:disabled { opacity: 0.5; }
+
+  .ghost-btn {
+    padding: 12px 16px;
+    border-radius: 10px;
+    border: 1px solid var(--baseline);
+    background: var(--surface-1);
+    color: var(--text-secondary);
+    font-size: 14px;
+    font-family: inherit;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .btn-row { display: flex; gap: 10px; align-items: stretch; }
+  .btn-row button.primary { margin-bottom: 0; }
+  .btn-row .ghost-btn { flex-shrink: 0; }
+
+  .link-btn {
+    background: none;
+    border: none;
+    color: var(--gold);
+    font-size: 13px;
+    font-family: inherit;
+    font-weight: 600;
+    cursor: pointer;
+    padding: 6px 0;
+  }
+
+  .back-btn {
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    font-size: 15px;
+    font-family: inherit;
+    cursor: pointer;
+    padding: 4px 0 12px;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .more-btn {
+    width: 100%;
+    padding: 12px;
+    margin-bottom: 16px;
+    border-radius: 10px;
+    border: 1px solid var(--baseline);
+    background: var(--surface-1);
+    color: var(--text-secondary);
+    font-size: 14px;
+    font-family: inherit;
+    cursor: pointer;
+  }
+
+  .file-btn {
+    display: block;
+    width: 100%;
+    margin-top: 12px;
+    padding: 13px;
+    border-radius: 10px;
+    border: 1px dashed var(--baseline);
+    background: var(--surface-1);
+    color: var(--text-secondary);
+    font-size: 14px;
+    text-align: center;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .file-btn.busy { opacity: 0.6; pointer-events: none; }
+
+  /* ---------- Busca de paciente no formulário de horário ---------- */
+
+  /* Lista própria em vez de <datalist>: no Safari do iPad o datalist é
+     irregular, e aqui ela também precisa poder cadastrar na hora. */
+  .sugestoes { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .sugestoes:empty { margin-top: 0; }
+  /* Homônimo: a pílula vira um cartãozinho de duas linhas, nome e o que
+     separa um do outro. Só nesse caso; o resto continua pílula. */
+  .sug.com-det {
+    border-radius: 12px;
+    white-space: normal;
+    text-align: left;
+    line-height: 1.3;
+  }
+  .sug-det {
+    display: block;
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: 2px;
+  }
+  .sug {
+    max-width: 100%;
+    padding: 9px 13px;
+    border-radius: 999px;
+    border: 1px solid var(--baseline);
+    background: var(--surface-1);
+    color: var(--text-primary);
+    font-size: 14px;
+    font-family: inherit;
+    cursor: pointer;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .sug.novo {
+    border-style: dashed;
+    border-color: var(--gold);
+    color: var(--gold);
+    font-weight: 600;
+  }
+
+  .novo-bloco {
+    margin-bottom: 18px;
+    padding: 14px;
+    border: 1px dashed var(--baseline);
+    border-radius: 10px;
+    background: var(--gold-wash);
+  }
+  .novo-bloco .field:last-child { margin-bottom: 0; }
+
+  /* ---------- Navegação do dia ---------- */
+
+  .day-nav {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .day-nav .ghost-btn {
+    font-size: 22px;
+    line-height: 1;
+    padding: 10px 16px;
+    flex-shrink: 0;
+  }
+  .day-center { flex: 1; min-width: 0; text-align: center; }
+  .day-label {
+    font-family: var(--font-title);
+    font-size: 17px;
+    color: var(--text-primary);
+    margin-bottom: 4px;
+  }
+  #day-input {
+    width: 100%;
+    font-size: 13px;
+    padding: 7px 10px;
+    border-radius: 8px;
+    border: 1px solid var(--baseline);
+    background: var(--surface-1);
+    color: var(--text-secondary);
+    font-family: inherit;
+    text-align: center;
+  }
+
+  /* ---------- Linhas de lista ---------- */
+
+  .row-list { display: flex; flex-direction: column; }
+
+  .lrow {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--gridline);
+    width: 100%;
+    background: none;
+    border-left: none;
+    border-right: none;
+    border-top: none;
+    font-family: inherit;
+    text-align: left;
+    color: inherit;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .lrow:last-child { border-bottom: none; }
+  .lrow-main { flex: 1; min-width: 0; }
+  .lrow-title {
+    font-size: 15px;
+    color: var(--text-primary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .lrow-meta {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: 2px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .lrow-value {
+    font-size: 14px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--gold);
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .lrow-chev { color: var(--baseline); font-size: 18px; flex-shrink: 0; }
+
+  .hora-chip {
+    flex-shrink: 0;
+    width: 54px;
+    text-align: center;
+    font-size: 15px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--text-primary);
+    background: var(--gold-wash);
+    border-radius: 8px;
+    padding: 8px 0;
+  }
+  .lrow.is-cancelado .hora-chip,
+  .lrow.is-cancelado .lrow-title { opacity: 0.45; text-decoration: line-through; }
+  .lrow.is-atendido .hora-chip { background: var(--surface-sunken); }
+
+  .status-tag {
+    font-size: 10px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    font-weight: 600;
+    padding: 3px 7px;
+    border-radius: 999px;
+    flex-shrink: 0;
+  }
+  .status-tag.ok   { background: var(--gold-wash); color: var(--gold); }
+  .status-tag.done { background: var(--surface-sunken); color: var(--text-muted); }
+
+  /* ---------- Lembretes preparados ---------- */
+
+  /* Dourado de fundo: é a única coisa da tela que pede uma ação dela antes
+     de o dia começar, e precisa se separar do cartão da agenda logo abaixo. */
+  .card.lembretes {
+    background: var(--gold-wash);
+    border-color: var(--gold-soft);
+  }
+  .card.lembretes .lrow { border-bottom-color: var(--gold-soft); }
+  .card.lembretes .hora-chip { background: var(--surface-1); }
+  .card.lembretes .hint { margin-bottom: 8px; }
+
+  /* É um <a>, não um <button>: o toque dela precisa navegar para o wa.me, e
+     janela aberta por script dentro do iframe do Apps Script é bloqueada. */
+  .wa-btn {
+    flex-shrink: 0;
+    background: var(--gold);
+    color: #FFFFFF;
+    border: none;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    font-family: inherit;
+    padding: 8px 14px;
+    text-decoration: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  /* No escuro o dourado clareia, e branco em cima dele não se lê. */
+  @media (prefers-color-scheme: dark) {
+    .wa-btn { color: #1A1611; }
+  }
+
+  .row-actions { display: flex; gap: 6px; flex-shrink: 0; }
+  .icon-btn {
+    background: none;
+    border: 1px solid var(--baseline);
+    border-radius: 8px;
+    color: var(--text-muted);
+    font-size: 13px;
+    font-family: inherit;
+    padding: 7px 9px;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .icon-btn.danger { color: var(--bad); }
+
+  /* ---------- Ficha ---------- */
+
+  .ficha-head { padding-bottom: 10px; }
+  .ficha-nome {
+    font-family: var(--font-title);
+    font-size: 22px;
+    font-weight: 400;
+    margin: 0 0 4px;
+    line-height: 1.25;
+  }
+  .ficha-meta { font-size: 13px; color: var(--text-muted); line-height: 1.5; }
+  .ficha-obs {
+    margin-top: 12px;
+    font-size: 13px;
+    color: var(--text-secondary);
+    background: var(--surface-sunken);
+    border-radius: 10px;
+    padding: 10px 12px;
+    line-height: 1.5;
+  }
+  .alert-alergia {
+    margin-top: 12px;
+    font-size: 13px;
+    color: var(--bad);
+    background: var(--bad-wash);
+    border-left: 3px solid var(--bad);
+    border-radius: 0 8px 8px 0;
+    padding: 10px 12px;
+    line-height: 1.45;
+    font-weight: 500;
+  }
+
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .kpi {
+    background: var(--surface-1);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px;
+  }
+  .kpi .label {
+    font-size: 11px;
+    color: var(--text-secondary);
+    margin-bottom: 6px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+  .kpi .value {
+    font-size: 24px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.01em;
+  }
+
+  .atend-head { margin-bottom: 16px; }
+  .atend-paciente {
+    font-family: var(--font-title);
+    font-size: 20px;
+    line-height: 1.25;
+  }
+  .atend-origem {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: 3px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  /* ---------- Odontograma ---------- */
+
+  /* Rola na horizontal no celular; no iPad as 16 colunas cabem inteiras. */
+  .odonto-wrap {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 4px 0 8px;
+    margin: 0 -4px;
+  }
+  .odonto {
+    display: inline-flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 0 4px;
+    min-width: 100%;
+  }
+  .odonto-arcada { display: flex; gap: 10px; justify-content: center; }
+  .odonto-quad { display: flex; gap: 3px; }
+
+  .tooth {
+    width: 34px;
+    min-width: 34px;
+    height: 44px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    padding: 0;
+    border: 1px solid var(--baseline);
+    background: var(--surface-sunken);
+    color: var(--text-secondary);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+    /* a caneta marca o dente em vez de arrastar a página */
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .odonto-arcada.cima .tooth  { border-radius: 9px 9px 4px 4px; }
+  .odonto-arcada.baixo .tooth { border-radius: 4px 4px 9px 9px; }
+
+  .tooth .dot {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: transparent;
+  }
+  .tooth.hist .dot { background: var(--gold); }
+
+  .tooth.sel {
+    background: var(--gold);
+    border-color: var(--gold);
+    color: #fff;
+  }
+  .tooth.sel .dot { background: rgba(255,255,255,0.85); }
+  .tooth:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+  .odonto-eixo {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    font-size: 9px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+  .odonto-eixo span { width: 100%; text-align: center; }
+
+  .dentes-sel {
+    margin-top: 10px;
+    font-size: 14px;
+    color: var(--text-primary);
+    font-variant-numeric: tabular-nums;
+  }
+  .dentes-sel.vazio { color: var(--text-muted); font-size: 13px; }
+
+  .dente-info {
+    margin-top: 12px;
+    background: var(--gold-wash);
+    border-radius: 10px;
+    padding: 12px 14px;
+    font-size: 13px;
+    color: var(--text-secondary);
+    line-height: 1.5;
+  }
+  .dente-info strong { color: var(--text-primary); }
+
+  /* ---------- Rabisco ---------- */
+
+  .draw-card summary {
+    font-family: var(--font-title);
+    font-size: 16px;
+    color: var(--text-primary);
+    cursor: pointer;
+    margin-bottom: 4px;
+  }
+  .draw-card[open] summary { margin-bottom: 10px; }
+  .draw-wrap {
+    border: 1px solid var(--baseline);
+    border-radius: 10px;
+    background: var(--surface-1);
+    overflow: hidden;
+    margin-bottom: 12px;
+  }
+  .draw-canvas {
+    display: block;
+    width: 100%;
+    height: 260px;
+    /* Papel claro nos dois temas, de propósito: o traço é tinta escura e o
+       PNG salvo tem fundo branco, então no escuro a tela tem que combinar
+       com o arquivo — senão ela desenha no invisível. */
+    background: #FDFBF6;
+    /* sem isto, a caneta arrasta a página em vez de desenhar */
+    touch-action: none;
+    cursor: crosshair;
+  }
+
+  /* ---------- Fotos ---------- */
+
+  .foto-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(108px, 1fr));
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .foto-item {
+    position: relative;
+    border-radius: 10px;
+    overflow: hidden;
+    background: var(--surface-sunken);
+    aspect-ratio: 1;
+  }
+  .foto-item img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .foto-item .foto-tag {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    right: 0;
+    background: linear-gradient(transparent, rgba(0,0,0,0.72));
+    color: #fff;
+    font-size: 10px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    font-weight: 600;
+    padding: 14px 6px 5px;
+  }
+  .foto-item .foto-del {
+    position: absolute;
+    top: 5px;
+    right: 5px;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    border: none;
+    background: rgba(0,0,0,0.55);
+    color: #fff;
+    font-size: 14px;
+    line-height: 1;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* ---------- Resultado / avisos ---------- */
+
+  .last-saved {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    background: var(--gold-wash);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 14px;
+    font-size: 13px;
+    color: var(--text-secondary);
+    margin-bottom: 16px;
+  }
+  .last-saved button {
+    background: none;
+    border: none;
+    color: var(--bad);
+    font-size: 13px;
+    font-family: inherit;
+    font-weight: 600;
+    cursor: pointer;
+    padding: 4px;
+    flex-shrink: 0;
+  }
+
+  .export-btn {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding: 13px 14px;
+    border-radius: 10px;
+    border: 1px solid var(--baseline);
+    background: var(--surface-1);
+    color: var(--text-primary);
+    font-family: inherit;
+    text-align: left;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .export-btn strong { font-size: 15px; font-weight: 700; color: var(--gold); }
+  .export-btn span { font-size: 11px; color: var(--text-muted); line-height: 1.3; }
+  .export-btn:disabled { opacity: 0.5; }
+
+  .export-result {
+    margin-top: 14px;
+    padding: 12px 14px;
+    border-radius: 10px;
+    background: var(--gold-wash);
+    font-size: 13px;
+    color: var(--text-secondary);
+    line-height: 1.5;
+  }
+  .export-result a {
+    display: inline-block;
+    margin-top: 6px;
+    color: var(--gold);
+    font-weight: 700;
+    text-decoration: none;
+  }
+  .export-result.error { background: var(--bad-wash); color: var(--bad); }
+
+  /* ---------- Toast / tabbar ---------- */
+
+  .toast {
+    position: fixed;
+    bottom: 92px;
+    left: 50%;
+    transform: translateX(-50%);
+    max-width: calc(100vw - 32px);
+    background: var(--text-primary);
+    color: var(--surface-1);
+    padding: 10px 18px;
+    border-radius: 999px;
+    font-size: 14px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+    z-index: 20;
+  }
+  .toast.show { opacity: 1; }
+
+  nav.tabbar {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    display: flex;
+    background: var(--surface-1);
+    border-top: 1px solid var(--border);
+    z-index: 10;
+  }
+  nav.tabbar button {
+    flex: 1;
+    padding: 14px 0 max(14px, env(safe-area-inset-bottom));
+    background: none;
+    border: none;
+    border-top: 2px solid transparent;
+    font-size: 14px;
+    color: var(--text-muted);
+    font-family: inherit;
+    cursor: pointer;
+  }
+  nav.tabbar button.active {
+    color: var(--text-primary);
+    font-weight: 600;
+    border-top-color: var(--gold);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; }
+  }
+</style>

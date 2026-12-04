@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <base target="_top">
+  <meta charset="utf-8">
+  <meta name="theme-color" content="#FBF8F1" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#141210" media="(prefers-color-scheme: dark)">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Lustria&display=swap" rel="stylesheet">
+  <?!= include('Stylesheet'); ?>
+  <?!= include('Logo'); ?>
+</head>
+<body>
+  <header class="app-header">
+    <h1>
+      <span class="brand-logo" role="img" aria-label="Duo Vitta Odontologia"></span>
+      <span class="sub">Receitas e despesas</span>
+    </h1>
+    <a id="sheet-link" class="sheet-link" href="#" target="_blank" rel="noopener" hidden>planilha</a>
+  </header>
+
+  <main>
+    <!-- ======================= Lançar ======================= -->
+    <section id="view-add" class="view active">
+      <div class="segmented" role="tablist" aria-label="Tipo de lançamento">
+        <button id="seg-receita" class="seg active" data-tipo="Receita" aria-pressed="true">Receita</button>
+        <button id="seg-despesa" class="seg" data-tipo="Despesa" aria-pressed="false">Despesa</button>
+      </div>
+
+      <div class="card">
+        <div class="field">
+          <label for="input-valor">Valor</label>
+          <div class="money-input">
+            <span class="money-prefix">R$</span>
+            <input id="input-valor" type="text" inputmode="decimal" autocomplete="off"
+                   placeholder="0,00" enterkeyhint="done">
+          </div>
+        </div>
+
+        <div class="field">
+          <label id="label-categoria">Categoria</label>
+          <div id="category-pills" class="pill-group"></div>
+        </div>
+
+        <div class="field" id="field-subcategoria" hidden>
+          <label id="label-subcategoria">Subcategoria</label>
+          <div id="subcategory-pills" class="pill-group"></div>
+        </div>
+
+        <div class="field">
+          <label for="input-data">Data</label>
+          <div class="date-row">
+            <input id="input-data" type="date">
+            <button id="btn-hoje" class="ghost-btn" type="button">Hoje</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label id="label-forma">Forma</label>
+          <div id="forma-pills" class="pill-group"></div>
+        </div>
+
+        <div class="field">
+          <label for="input-descricao">Descrição <span class="opt">(opcional)</span></label>
+          <input id="input-descricao" type="text" autocomplete="off"
+                 placeholder="Paciente, fornecedor, nota...">
+        </div>
+
+        <button id="btn-submit" class="primary">Salvar</button>
+      </div>
+
+      <div id="last-saved" class="last-saved" hidden></div>
+    </section>
+
+    <!-- ======================= Painel ======================= -->
+    <section id="view-dashboard" class="view">
+      <select id="period-select" class="period-select" aria-label="Período"></select>
+
+      <div class="kpi-grid">
+        <div class="kpi">
+          <div class="label"><span class="swatch swatch-receita"></span>Receitas</div>
+          <div class="value" id="kpi-receita">—</div>
+        </div>
+        <div class="kpi">
+          <div class="label"><span class="swatch swatch-despesa"></span>Despesas</div>
+          <div class="value" id="kpi-despesa">—</div>
+        </div>
+        <div class="kpi kpi-wide">
+          <div class="label" id="kpi-resultado-label">Resultado</div>
+          <div class="value" id="kpi-resultado">—</div>
+          <div class="sub" id="kpi-margem"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 class="section-title">Receitas por origem</h2>
+        <div id="receita-bars"></div>
+      </div>
+
+      <div class="card">
+        <h2 class="section-title">Despesas por categoria</h2>
+        <p class="hint">Toque numa categoria para abrir os itens dentro dela.</p>
+        <div id="despesa-bars"></div>
+      </div>
+
+      <div class="card">
+        <h2 class="section-title">Receitas e despesas por mês</h2>
+        <div class="legend">
+          <span class="legend-item"><span class="swatch swatch-receita"></span>Receitas</span>
+          <span class="legend-item"><span class="swatch swatch-despesa"></span>Despesas</span>
+        </div>
+        <div class="trend-wrap">
+          <svg id="trend-svg" class="trend-svg" role="img"
+               aria-label="Receitas e despesas por mês"></svg>
+          <div id="trend-tooltip" class="trend-tooltip" aria-hidden="true"></div>
+        </div>
+        <details class="table-view">
+          <summary>Ver os números em tabela</summary>
+          <div id="trend-table"></div>
+        </details>
+      </div>
+
+      <div class="card">
+        <h2 class="section-title">Lançamentos do período</h2>
+        <div id="tx-list" class="tx-list"></div>
+      </div>
+
+      <div class="card">
+        <h2 class="section-title">Exportar</h2>
+        <p class="hint">O arquivo é salvo no Google Drive e o link abre aqui.</p>
+
+        <div class="pill-group" id="export-scope">
+          <button type="button" class="pill active" data-scope="period">Só este período</button>
+          <button type="button" class="pill" data-scope="all">Tudo</button>
+        </div>
+
+        <div class="export-actions">
+          <button type="button" id="btn-export-csv" class="export-btn">
+            <strong>CSV</strong><span>abre no Excel ou Sheets</span>
+          </button>
+          <button type="button" id="btn-export-pdf" class="export-btn">
+            <strong>PDF</strong><span>relatório pronto para enviar</span>
+          </button>
+        </div>
+
+        <div id="export-result" class="export-result" hidden></div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="tabbar">
+    <button id="tab-add" class="active" data-view="view-add">Lançar</button>
+    <button id="tab-dashboard" data-view="view-dashboard">Painel</button>
+  </nav>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <?!= include('JavaScript'); ?>
+</body>
+</html>

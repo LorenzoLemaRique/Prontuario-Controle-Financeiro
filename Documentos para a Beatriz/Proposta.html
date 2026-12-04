@@ -1,0 +1,765 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Prontuário e Agenda — Duo Vitta Odontologia">
+  <style>
+    :root {
+      color-scheme: light;
+      padding-top: env(safe-area-inset-top, 0px);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    body { margin: 0; }
+    img { max-width: 100%; }
+    [hidden] { display: none !important; }
+  </style>
+  <title>Prontuário e Agenda</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Lustria&display=swap">
+  <style>
+    /* Layout: uma coluna de leitura; as telas do app aparecem num aparelho
+       desenhado com as mesmas cores e fontes do app de verdade. */
+    :root {
+      --page:    #FBF8F1;
+      --card:    #FDFBF6;
+      --sunken:  #EEEBE2;
+      --ink:     #303030;
+      --ink-2:   #615F5D;
+      --muted:   #8A8378;
+      --line:    #E6E1D8;
+      --gold:    #AC7730;
+      --gold-wash:#F6EDDF;
+      --teal:    #00806A;
+      --teal-wash:#E2F2EE;
+      --bad:     #C0392B;
+      --bad-wash:#FBEAE7;
+      --frame:   #2B2723;
+      --on-gold: #FFFFFF;
+
+      --f-title: "Lustria", Georgia, "Times New Roman", serif;
+      --f-sans:  "DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --page: #141210; --card: #1E1B17; --sunken: #2A251F;
+        --ink: #F5F1EA; --ink-2: #C8C0B4; --muted: #978F82; --line: #332D26;
+        --gold: #D9A85C; --gold-wash: #2E2519;
+        --teal: #2CC2A4; --teal-wash: #12302A;
+        --bad: #E8705F; --bad-wash: #3A201C;
+        --frame: #050505; --on-gold: #1A1611;
+        color-scheme: dark;
+      }
+    }
+    :root[data-theme="dark"] {
+      --page: #141210; --card: #1E1B17; --sunken: #2A251F;
+      --ink: #F5F1EA; --ink-2: #C8C0B4; --muted: #978F82; --line: #332D26;
+      --gold: #D9A85C; --gold-wash: #2E2519;
+      --teal: #2CC2A4; --teal-wash: #12302A;
+      --bad: #E8705F; --bad-wash: #3A201C;
+      --frame: #050505; --on-gold: #1A1611;
+      color-scheme: dark;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      background: var(--page);
+      color: var(--ink);
+      font-family: var(--f-sans);
+      font-size: 16px;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+    .wrap {
+      max-width: 760px;
+      margin: 0 auto;
+      padding-block: 40px 72px;
+      padding-left: max(16px, env(safe-area-inset-left, 0px));
+      padding-right: max(16px, env(safe-area-inset-right, 0px));
+      display: flex;
+      flex-direction: column;
+      gap: 64px;
+    }
+    section { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+
+    .eyebrow {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--gold);
+    }
+    h1, h2, h3 { font-family: var(--f-title); font-weight: 400; margin: 0; text-wrap: balance; }
+    h1 { font-size: clamp(34px, 7vw, 48px); line-height: 1.1; }
+    h2 { font-size: clamp(24px, 4.6vw, 30px); line-height: 1.2; }
+    h3 { font-size: 18px; line-height: 1.3; }
+    p { margin: 0; max-width: 62ch; }
+    .lead { font-size: 18px; color: var(--ink-2); }
+    .small { font-size: 14px; color: var(--muted); }
+
+    /* ---------- Abertura ---------- */
+    .hero { gap: 16px; }
+    .hero .lead { max-width: 52ch; }
+    .promise {
+      display: flex; flex-wrap: wrap; gap: 8px 20px;
+      margin-top: 8px; font-size: 14px; color: var(--ink-2);
+    }
+    .promise span { display: inline-flex; align-items: center; gap: 8px; }
+    .promise span::before {
+      content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--gold);
+    }
+
+    /* ---------- O que você pediu ---------- */
+    .asks { display: flex; flex-direction: column; border-top: 1px solid var(--line); }
+    .ask {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 6px 16px;
+      align-items: baseline;
+      padding: 16px 0;
+      border-bottom: 1px solid var(--line);
+    }
+    .ask-quote { font-family: var(--f-title); font-size: 17px; color: var(--ink); }
+    .ask-what { grid-column: 1 / -1; font-size: 14px; color: var(--ink-2); max-width: 62ch; }
+    .chip {
+      font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase;
+      padding: 4px 9px; border-radius: 999px; white-space: nowrap;
+    }
+    .chip.ok    { background: var(--gold-wash); color: var(--gold); }
+    .chip.wait  { background: var(--sunken); color: var(--ink-2); }
+    .chip.using { background: var(--teal-wash); color: var(--teal); }
+
+    /* ---------- Telas ---------- */
+    .tour { display: grid; grid-template-columns: minmax(0, 360px) minmax(0, 1fr); gap: 32px; align-items: start; }
+    @media (max-width: 700px) { .tour { grid-template-columns: minmax(0, 1fr); } }
+
+    .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+    .tab {
+      font: inherit; font-size: 14px; font-weight: 500;
+      padding: 9px 14px; border-radius: 999px;
+      border: 1px solid var(--line); background: var(--card); color: var(--ink-2);
+      cursor: pointer;
+    }
+    .tab[aria-selected="true"] { background: var(--ink); color: var(--page); border-color: var(--ink); font-weight: 600; }
+    .tab:focus-visible, .opt:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+    .captions { display: flex; flex-direction: column; gap: 14px; }
+    .captions h3 { margin-bottom: 2px; }
+    .captions ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 8px; color: var(--ink-2); font-size: 15px; }
+    .captions li::marker { color: var(--gold); }
+
+    .device {
+      width: 100%;
+      max-width: 360px;
+      background: var(--frame);
+      border-radius: 28px;
+      padding: 10px;
+      box-shadow: 0 18px 40px -22px rgba(0,0,0,0.45);
+    }
+    .screen {
+      background: var(--page);
+      border-radius: 20px;
+      overflow: hidden;
+      font-size: 12px;
+      line-height: 1.35;
+      height: 600px;
+      display: flex;
+      flex-direction: column;
+    }
+    .s-head {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 12px 14px 10px; border-bottom: 1px solid var(--line);
+    }
+    .s-brand {
+      font-family: var(--f-title); font-size: 14px; letter-spacing: 0.04em; color: var(--gold);
+    }
+    .s-brand small {
+      display: block; font-family: var(--f-sans); font-size: 8px; letter-spacing: 0.14em;
+      color: var(--muted); text-transform: uppercase; margin-top: 2px;
+    }
+    .s-link { font-size: 10px; color: var(--muted); }
+    .s-body { flex: 1; padding: 12px; display: flex; flex-direction: column; gap: 10px; overflow: hidden; }
+    .s-card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 10px; }
+    .s-title { font-family: var(--f-title); font-size: 13px; margin-bottom: 4px; }
+    .s-hint { font-size: 10px; color: var(--muted); }
+    .s-btn {
+      background: var(--gold); color: var(--on-gold); text-align: center;
+      border-radius: 8px; padding: 10px; font-weight: 700; font-size: 12px;
+    }
+    .s-tabbar { display: flex; border-top: 1px solid var(--line); background: var(--card); }
+    .s-tabbar span { flex: 1; text-align: center; padding: 10px 0 12px; color: var(--muted); border-top: 2px solid transparent; }
+    .s-tabbar span.on { color: var(--ink); font-weight: 600; border-top-color: var(--gold); }
+
+    .s-day { display: flex; align-items: center; gap: 8px; }
+    .s-day .arrow { border: 1px solid var(--line); border-radius: 8px; padding: 4px 10px; color: var(--ink-2); font-size: 14px; }
+    .s-day .label { flex: 1; text-align: center; font-family: var(--f-title); font-size: 13px; }
+
+    .s-row { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+    .s-row:last-child { border-bottom: none; }
+    .s-hora { width: 44px; text-align: center; background: var(--gold-wash); border-radius: 6px; padding: 6px 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .s-row.done .s-hora { background: var(--sunken); color: var(--muted); }
+    .s-main { flex: 1; min-width: 0; }
+    .s-name { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .s-meta { font-size: 9.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .s-act { border: 1px solid var(--line); border-radius: 6px; padding: 4px 7px; font-size: 10px; color: var(--ink-2); }
+    .s-tag { font-size: 8px; letter-spacing: 0.06em; text-transform: uppercase; font-weight: 600; background: var(--sunken); color: var(--muted); padding: 3px 6px; border-radius: 999px; }
+
+    .s-alert { background: var(--bad-wash); color: var(--bad); border-left: 3px solid var(--bad); border-radius: 0 6px 6px 0; padding: 6px 8px; font-size: 10.5px; font-weight: 500; }
+    .s-kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .s-kpi { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; }
+    .s-kpi b { display: block; font-size: 16px; font-variant-numeric: tabular-nums; }
+    .s-kpi span { font-size: 8.5px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-2); }
+
+    .odonto { display: flex; flex-direction: column; gap: 4px; }
+    .arcada { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .quad { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 2px; }
+    .t {
+      height: 26px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+      background: var(--sunken); border: 1px solid var(--line); color: var(--ink-2);
+      font-size: 8px; font-weight: 600; font-variant-numeric: tabular-nums;
+    }
+    .cima .t { border-radius: 6px 6px 3px 3px; }
+    .baixo .t { border-radius: 3px 3px 6px 6px; }
+    .t i { width: 4px; height: 4px; border-radius: 50%; background: transparent; }
+    .t.h i { background: var(--gold); }
+    .t.sel { background: var(--gold); border-color: var(--gold); color: var(--on-gold); }
+    .t.sel i { background: var(--on-gold); opacity: .8; }
+    .eixo { display: grid; grid-template-columns: 1fr 1fr; font-size: 7px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); text-align: center; }
+
+    .s-fotos { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+    .s-foto { aspect-ratio: 1; max-width: 100%; border-radius: 8px; position: relative; overflow: hidden; }
+    .s-foto.a { background: linear-gradient(140deg, #D9CBB5, #BFA98A); }
+    .s-foto.b { background: linear-gradient(140deg, #F1E9DC, #E2D3BC); }
+    .s-foto.c { background: linear-gradient(140deg, #CDBFA9, #A99273); }
+    .s-foto span { position: absolute; left: 0; right: 0; bottom: 0; padding: 10px 5px 4px; background: linear-gradient(transparent, rgba(0,0,0,.6)); color: #fff; font-size: 7.5px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; }
+
+    .s-seg { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .s-seg span { text-align: center; border: 1px solid var(--line); border-radius: 7px; padding: 6px; color: var(--ink-2); font-weight: 600; }
+    .s-seg span.on { background: var(--gold); border-color: var(--gold); color: var(--on-gold); }
+    .s-pills { display: flex; flex-wrap: wrap; gap: 4px; }
+    .s-pills span { border: 1px solid var(--line); border-radius: 999px; padding: 4px 8px; font-size: 10px; color: var(--ink-2); }
+    .s-pills span.on { background: var(--ink); color: var(--page); border-color: var(--ink); font-weight: 600; }
+    .s-money { background: var(--gold-wash); border-radius: 8px; padding: 8px 10px; font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .s-money small { font-size: 12px; color: var(--muted); font-weight: 400; margin-right: 6px; }
+    .s-label { font-size: 8.5px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-2); margin-bottom: 4px; font-weight: 500; }
+
+    .example-note { font-size: 12px; color: var(--muted); margin-top: 10px; max-width: 360px; }
+
+    /* ---------- Dinheiro ---------- */
+    .flow { display: flex; flex-direction: column; gap: 10px; }
+    .flow-row {
+      display: grid; grid-template-columns: minmax(0, 200px) minmax(0, 1fr); gap: 6px 20px;
+      align-items: center; padding: 16px; border-radius: 12px; background: var(--card); border: 1px solid var(--line);
+    }
+    @media (max-width: 560px) { .flow-row { grid-template-columns: minmax(0, 1fr); } }
+    .flow-origin { font-family: var(--f-title); font-size: 17px; }
+    .flow-dest { display: flex; flex-direction: column; gap: 4px; }
+    .flow-dest strong { font-size: 15px; }
+    .flow-dest span { font-size: 14px; color: var(--ink-2); }
+    .flow-row.yes .flow-dest strong { color: var(--gold); }
+    .flow-row.no  .flow-dest strong { color: var(--teal); }
+
+    /* ---------- WhatsApp ---------- */
+    .wa { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+    @media (max-width: 640px) { .wa { grid-template-columns: minmax(0, 1fr); } }
+    .bubble-wrap { background: var(--sunken); border-radius: 14px; padding: 18px; }
+    .bubble {
+      background: var(--card); border-radius: 4px 14px 14px 14px; padding: 10px 12px 6px;
+      font-size: 14.5px; line-height: 1.45; max-width: 300px; box-shadow: 0 1px 1px rgba(0,0,0,.08);
+    }
+    .bubble time { display: block; text-align: right; font-size: 11px; color: var(--muted); margin-top: 4px; }
+    .bubble-cap { font-size: 12px; color: var(--muted); margin-top: 10px; }
+    .facts { display: flex; flex-direction: column; gap: 14px; margin: 0; }
+    .facts div { display: flex; flex-direction: column; gap: 2px; }
+    .facts dt { font-weight: 600; font-size: 15px; }
+    .facts dd { margin: 0; font-size: 14px; color: var(--ink-2); }
+
+    /* ---------- Decisões ---------- */
+    .decisions { display: flex; flex-direction: column; gap: 28px; }
+    .decision { display: flex; flex-direction: column; gap: 12px; }
+    .decision-q { display: flex; gap: 12px; align-items: baseline; }
+    .decision-n {
+      flex-shrink: 0; width: 28px; height: 28px; border-radius: 50%;
+      background: var(--gold); color: var(--on-gold); font-weight: 700; font-size: 14px;
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+    .options { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+    @media (max-width: 600px) { .options { grid-template-columns: minmax(0, 1fr); } }
+    .opt {
+      display: flex; flex-direction: column; gap: 6px; text-align: left; font: inherit; color: inherit;
+      padding: 14px 16px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); cursor: pointer;
+    }
+    .opt[aria-pressed="true"] { border-color: var(--gold); box-shadow: inset 0 0 0 1px var(--gold); background: var(--gold-wash); }
+    /* A recomendada vem primeiro e sozinha na linha, para ser lida antes das outras. */
+    .opt.destaque { grid-column: 1 / -1; border-color: var(--gold); }
+    .opt-head { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+    .opt-head strong { font-size: 15px; }
+    .opt-tag { font-size: 10.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--gold); }
+    .opt p { font-size: 14px; color: var(--ink-2); }
+
+    .prices { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 8px; }
+    .price {
+      display: flex; justify-content: space-between; align-items: baseline; gap: 10px;
+      padding: 10px 12px; border-radius: 10px; background: var(--card); border: 1px solid var(--line); font-size: 14px;
+    }
+    .price span:last-child { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+    .answer {
+      background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px;
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .answer pre {
+      margin: 0; white-space: pre-wrap; font-family: var(--f-sans); font-size: 14px; color: var(--ink);
+      background: var(--sunken); border-radius: 8px; padding: 10px 12px;
+    }
+    .copy {
+      align-self: flex-start; font: inherit; font-size: 14px; font-weight: 600;
+      padding: 10px 16px; border-radius: 10px; border: none; background: var(--gold); color: var(--on-gold); cursor: pointer;
+    }
+    .copy:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+    /* ---------- Bom saber / próximos ---------- */
+    .notes { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px 28px; }
+    @media (max-width: 600px) { .notes { grid-template-columns: minmax(0, 1fr); } }
+    .note strong { display: block; font-size: 15px; margin-bottom: 2px; }
+    .note span { font-size: 14px; color: var(--ink-2); }
+
+    .steps { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 0; counter-reset: s; }
+    .steps li {
+      counter-increment: s; display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 12px;
+      padding: 14px 0; border-bottom: 1px solid var(--line);
+    }
+    .steps li::before {
+      content: counter(s); font-family: var(--f-title); font-size: 20px; color: var(--gold); line-height: 1.2;
+    }
+    .steps strong { display: block; font-size: 15px; }
+    .steps span { font-size: 14px; color: var(--ink-2); }
+
+    footer { font-size: 13px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 18px; }
+
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+  </style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- ============ Abertura ============ -->
+  <section class="hero">
+    <div class="eyebrow">Proposta · novembro de 2026</div>
+    <h1>Prontuário e Agenda</h1>
+    <p class="lead">O sistema que você descreveu no áudio: uma pasta para cada paciente, agenda com lembrete no WhatsApp, e o financeiro recebendo os atendimentos sozinho.</p>
+    <div class="promise">
+      <span>Funciona no iPad e no celular</span>
+      <span>Caneta do iPad no odontograma</span>
+      <span>Sem mensalidade de sistema</span>
+    </div>
+  </section>
+
+  <!-- ============ O que você pediu ============ -->
+  <section>
+    <div class="eyebrow">O que você pediu</div>
+    <h2>Cada pedido, e onde ele está</h2>
+    <div class="asks">
+      <div class="ask">
+        <div class="ask-quote">“Uma pasta para cada paciente, com a data, o procedimento e o valor”</div>
+        <span class="chip ok">Pronto</span>
+        <div class="ask-what">Ficha com histórico de cada atendimento, quanto o paciente já gerou e um aviso em vermelho para alergias.</div>
+      </div>
+      <div class="ask">
+        <div class="ask-quote">“Fotos de antes e depois”</div>
+        <span class="chip ok">Pronto</span>
+        <div class="ask-what">Antes, depois e registro, direto da câmera do iPad. As fotos ficam guardadas no seu Google Drive, numa pasta por paciente.</div>
+      </div>
+      <div class="ask">
+        <div class="ask-quote">“Escrever com a canetinha do iPad”</div>
+        <span class="chip ok">Pronto</span>
+        <div class="ask-what">Você toca os dentes com a caneta para marcar o que fez. Tem também um espaço para rabiscar à mão, que fica salvo junto.</div>
+      </div>
+      <div class="ask">
+        <div class="ask-quote">“Uma agenda com os horários de cada paciente”</div>
+        <span class="chip ok">Pronto</span>
+        <div class="ask-what">Agenda do dia com o botão atender, que já abre o atendimento com o paciente e o procedimento preenchidos.</div>
+      </div>
+      <div class="ask">
+        <div class="ask-quote">“Mensagem confirmando a consulta 24 horas antes”</div>
+        <span class="chip wait">Falta sua decisão</span>
+        <div class="ask-what">O app lembra sozinho de quem tem consulta amanhã. Falta você escolher de que jeito a mensagem sai — tem três formas, e a pergunta 1 mais abaixo explica cada uma.</div>
+      </div>
+      <div class="ask">
+        <div class="ask-quote">“Uma planilha com os meus recebíveis e os meus custos”</div>
+        <span class="chip using">Já em uso</span>
+        <div class="ask-what">É o app de receitas e despesas que você já tem. A novidade é que os atendimentos do seu consultório entram nele sozinhos.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ Telas ============ -->
+  <section>
+    <div class="eyebrow">Como fica na tela</div>
+    <h2>Três telas para o dia a dia</h2>
+
+    <div class="tabs" role="tablist" aria-label="Telas do app">
+      <button class="tab" role="tab" id="tab-hoje" aria-controls="tela-hoje" aria-selected="true">Agenda</button>
+      <button class="tab" role="tab" id="tab-ficha" aria-controls="tela-ficha" aria-selected="false">Ficha do paciente</button>
+      <button class="tab" role="tab" id="tab-atend" aria-controls="tela-atend" aria-selected="false">Atendimento</button>
+    </div>
+
+    <div class="tour">
+      <div>
+        <div class="device">
+
+          <!-- Agenda -->
+          <div class="screen" id="tela-hoje" role="tabpanel" aria-labelledby="tab-hoje">
+            <div class="s-head"><div class="s-brand">Consultório<small>Prontuário</small></div><span class="s-link">planilha</span></div>
+            <div class="s-body">
+              <div class="s-day"><span class="arrow">‹</span><span class="label">Hoje · terça, 2 de dezembro</span><span class="arrow">›</span></div>
+              <div class="s-card">
+                <div class="s-row">
+                  <div class="s-hora">09:00</div>
+                  <div class="s-main"><div class="s-name">Marina Souza</div><div class="s-meta">Limpeza / profilaxia · lembrete enviado 01/12 09:04</div></div>
+                  <span class="s-act">atender</span>
+                </div>
+                <div class="s-row">
+                  <div class="s-hora">10:30</div>
+                  <div class="s-main"><div class="s-name">Pedro Alves</div><div class="s-meta">Manutenção de aparelho · lembrete enviado 01/12 10:02</div></div>
+                  <span class="s-act">atender</span>
+                </div>
+                <div class="s-row">
+                  <div class="s-hora">11:30</div>
+                  <div class="s-main"><div class="s-name">Carla Mendes</div><div class="s-meta">Restauração · lembrete enviado 01/12 11:01</div></div>
+                  <span class="s-act">atender</span>
+                </div>
+                <div class="s-row done">
+                  <div class="s-hora">08:00</div>
+                  <div class="s-main"><div class="s-name">Helena Costa</div><div class="s-meta">Avaliação</div></div>
+                  <span class="s-tag">atendido</span>
+                </div>
+              </div>
+              <div class="s-btn">Marcar horário</div>
+            </div>
+            <div class="s-tabbar"><span class="on">Hoje</span><span>Pacientes</span></div>
+          </div>
+
+          <!-- Ficha -->
+          <div class="screen" id="tela-ficha" role="tabpanel" aria-labelledby="tab-ficha" hidden>
+            <div class="s-head"><div class="s-brand">Consultório<small>Prontuário</small></div><span class="s-link">planilha</span></div>
+            <div class="s-body">
+              <div class="s-hint">‹ Pacientes</div>
+              <div class="s-card">
+                <div class="s-title" style="font-size:16px">Marina Souza</div>
+                <div class="s-meta" style="white-space:normal">Consultório próprio · (11) 98888-1234 · 34 anos</div>
+                <div class="s-alert" style="margin-top:8px">⚠ Alergia a látex</div>
+              </div>
+              <div class="s-kpis">
+                <div class="s-kpi"><span>Atendimentos</span><b>4</b></div>
+                <div class="s-kpi"><span>Total</span><b>R$ 1.550</b></div>
+              </div>
+              <div class="s-card">
+                <div class="s-title">Boca</div>
+                <div class="s-hint" style="margin-bottom:6px">Ponto dourado: dente já tratado. Toque para ver o quê.</div>
+                <div class="odonto" aria-hidden="true">
+                  <div class="arcada cima">
+                    <div class="quad"><div class="t">18<i></i></div><div class="t">17<i></i></div><div class="t h">16<i></i></div><div class="t">15<i></i></div><div class="t">14<i></i></div><div class="t">13<i></i></div><div class="t">12<i></i></div><div class="t h">11<i></i></div></div>
+                    <div class="quad"><div class="t">21<i></i></div><div class="t">22<i></i></div><div class="t">23<i></i></div><div class="t">24<i></i></div><div class="t">25<i></i></div><div class="t h">26<i></i></div><div class="t">27<i></i></div><div class="t">28<i></i></div></div>
+                  </div>
+                  <div class="eixo"><span>direita</span><span>esquerda</span></div>
+                  <div class="arcada baixo">
+                    <div class="quad"><div class="t">48<i></i></div><div class="t">47<i></i></div><div class="t h">46<i></i></div><div class="t">45<i></i></div><div class="t">44<i></i></div><div class="t">43<i></i></div><div class="t">42<i></i></div><div class="t">41<i></i></div></div>
+                    <div class="quad"><div class="t">31<i></i></div><div class="t">32<i></i></div><div class="t">33<i></i></div><div class="t">34<i></i></div><div class="t">35<i></i></div><div class="t">36<i></i></div><div class="t">37<i></i></div><div class="t">38<i></i></div></div>
+                  </div>
+                </div>
+              </div>
+              <div class="s-card">
+                <div class="s-title">Fotos</div>
+                <div class="s-fotos">
+                  <div class="s-foto a"><span>Antes · 04/11</span></div>
+                  <div class="s-foto b"><span>Depois · 18/11</span></div>
+                  <div class="s-foto c"><span>Registro · 18/11</span></div>
+                </div>
+              </div>
+            </div>
+            <div class="s-tabbar"><span>Hoje</span><span class="on">Pacientes</span></div>
+          </div>
+
+          <!-- Atendimento -->
+          <div class="screen" id="tela-atend" role="tabpanel" aria-labelledby="tab-atend" hidden>
+            <div class="s-head"><div class="s-brand">Consultório<small>Prontuário</small></div><span class="s-link">planilha</span></div>
+            <div class="s-body">
+              <div>
+                <div class="s-title" style="font-size:15px;margin:0">Marina Souza</div>
+                <div class="s-label" style="margin:2px 0 0">Consultório próprio</div>
+              </div>
+              <div class="s-card">
+                <div class="s-seg" style="margin-bottom:8px"><span class="on">Adulto</span><span>Criança</span></div>
+                <div class="odonto" aria-hidden="true">
+                  <div class="arcada cima">
+                    <div class="quad"><div class="t">18<i></i></div><div class="t">17<i></i></div><div class="t sel">16<i></i></div><div class="t">15<i></i></div><div class="t">14<i></i></div><div class="t">13<i></i></div><div class="t">12<i></i></div><div class="t h">11<i></i></div></div>
+                    <div class="quad"><div class="t">21<i></i></div><div class="t">22<i></i></div><div class="t">23<i></i></div><div class="t">24<i></i></div><div class="t">25<i></i></div><div class="t h">26<i></i></div><div class="t">27<i></i></div><div class="t">28<i></i></div></div>
+                  </div>
+                  <div class="eixo"><span>direita</span><span>esquerda</span></div>
+                  <div class="arcada baixo">
+                    <div class="quad"><div class="t">48<i></i></div><div class="t">47<i></i></div><div class="t h">46<i></i></div><div class="t">45<i></i></div><div class="t">44<i></i></div><div class="t">43<i></i></div><div class="t">42<i></i></div><div class="t">41<i></i></div></div>
+                    <div class="quad"><div class="t">31<i></i></div><div class="t">32<i></i></div><div class="t">33<i></i></div><div class="t">34<i></i></div><div class="t">35<i></i></div><div class="t">36<i></i></div><div class="t">37<i></i></div><div class="t">38<i></i></div></div>
+                  </div>
+                </div>
+                <div style="margin-top:6px;font-size:11px">Dente 16</div>
+              </div>
+              <div class="s-card">
+                <div class="s-label">Procedimento</div>
+                <div class="s-pills"><span>Avaliação</span><span>Limpeza / profilaxia</span><span class="on">Restauração</span><span>Clareamento</span><span>Extração</span></div>
+                <div class="s-label" style="margin-top:10px">Valor</div>
+                <div class="s-money"><small>R$</small>350,00</div>
+                <div class="s-hint" style="margin-top:4px">Sugestão da sua tabela. Dá para mudar.</div>
+                <div class="s-hint" style="margin-top:2px;color:var(--gold)">Entra como receita no financeiro (Consultório próprio).</div>
+              </div>
+              <div class="s-btn">Salvar atendimento</div>
+            </div>
+            <div class="s-tabbar"><span>Hoje</span><span class="on">Pacientes</span></div>
+          </div>
+
+        </div>
+        <p class="example-note">Pacientes e valores fictícios, só para mostrar o desenho.</p>
+      </div>
+
+      <div class="captions">
+        <div id="cap-hoje">
+          <h3>Agenda</h3>
+          <ul>
+            <li>O dia aberto na tela, com setas para ir e voltar.</li>
+            <li>Em cada paciente aparece se o lembrete do WhatsApp já saiu.</li>
+            <li><b>atender</b> abre o atendimento com paciente e procedimento preenchidos. Você marca os dentes e salva.</li>
+          </ul>
+        </div>
+        <div id="cap-ficha" hidden>
+          <h3>Ficha do paciente</h3>
+          <ul>
+            <li>Alergia aparece em vermelho, sempre no topo.</li>
+            <li>No desenho da boca, o ponto dourado mostra os dentes já tratados. Tocou no dente, aparece o que foi feito e quando.</li>
+            <li>Fotos de antes e depois lado a lado. Tocou, abre a foto inteira.</li>
+            <li>O prontuário completo sai em PDF, para guardar ou encaminhar.</li>
+          </ul>
+        </div>
+        <div id="cap-atend" hidden>
+          <h3>Atendimento</h3>
+          <ul>
+            <li>Você toca os dentes com a caneta. Dá para marcar vários.</li>
+            <li>Criança abre sozinha na dentição de leite, pela data de nascimento.</li>
+            <li>O valor vem da sua tabela de preços e você pode mudar na hora.</li>
+            <li>A tela avisa se o valor vai entrar no financeiro, antes de você salvar.</li>
+          </ul>
+        </div>
+        <p class="small">Poucas opções por tela, de propósito. Você já testou muitos programas que mostram informação demais.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ Dinheiro ============ -->
+  <section>
+    <div class="eyebrow">Como o dinheiro entra</div>
+    <h2>Conta como receita o que cai na sua conta</h2>
+    <p>Para o financeiro mostrar a verdade, cada atendimento só vira receita quando o dinheiro vem direto do paciente para você. O que chega por depósito entra no dia em que cair na conta.</p>
+    <div class="flow">
+      <div class="flow-row yes">
+        <div class="flow-origin">Consultório próprio</div>
+        <div class="flow-dest"><strong>Entra sozinho no financeiro</strong><span>O paciente paga a você. Salvou o atendimento, a receita está lá.</span></div>
+      </div>
+      <div class="flow-row no">
+        <div class="flow-origin">Consultório da tia</div>
+        <div class="flow-dest"><strong>Fica registrado no prontuário</strong><span>A receita é o pagamento semanal da sua tia. Você lança no financeiro quando ele cair.</span></div>
+      </div>
+      <div class="flow-row no">
+        <div class="flow-origin">SouSmile</div>
+        <div class="flow-dest"><strong>Fica registrado no prontuário</strong><span>A receita é o depósito mensal da SouSmile. Você lança no financeiro quando ele cair.</span></div>
+      </div>
+    </div>
+    <p class="small">Assim o mesmo dinheiro nunca é contado duas vezes. Se um dia a regra mudar, eu ajusto numa linha, sem mexer no resto.</p>
+  </section>
+
+  <!-- ============ WhatsApp ============ -->
+  <section>
+    <div class="eyebrow">Lembrete no WhatsApp</div>
+    <h2>Um dia antes, sem você precisar lembrar</h2>
+    <div class="wa">
+      <div>
+        <div class="bubble-wrap">
+          <div class="bubble">
+            Olá, Marina! Confirmando sua consulta com a Dra. Beatriz no dia 03/12 às 10:00. Se precisar remarcar, é só avisar.
+            <time>02/12 10:02</time>
+          </div>
+        </div>
+        <p class="bubble-cap">Exemplo. O texto final fica do seu jeito. Nos caminhos automáticos, a Meta aprova o texto antes do primeiro envio.</p>
+      </div>
+      <dl class="facts">
+        <div><dt>Quando sai</dt><dd>Perto de 24 horas antes. No caminho que eu recomendo, o lembrete de amanhã aparece na tela Hoje para você enviar; nos automáticos, sai sozinho — a consulta das 10h de amanhã recebe a mensagem hoje por volta das 10h.</dd></div>
+        <div><dt>Telefone</dt><dd>Vem do cadastro do paciente. Se você completar o telefone depois de marcar, a mensagem sai do mesmo jeito.</dd></div>
+        <div><dt>Quanto custa</dt><dd>No caminho que eu recomendo, nada: a mensagem sai do seu WhatsApp como qualquer outra. Nos automáticos a Meta cobra por mensagem — pelas tabelas que encontrei, entre R$ 0,04 e R$ 0,38 cada, algo entre R$ 8 e R$ 76 por mês com uns 200 lembretes. Confirmo o valor exato antes de ligar.</dd></div>
+        <div><dt>Resposta do paciente</dt><dd>Chega no seu WhatsApp normalmente, nos dois caminhos que usam o seu número. O app mostra que o lembrete saiu, mas não lê a resposta.</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <!-- ============ Decisões ============ -->
+  <section>
+    <div class="eyebrow">Preciso de você</div>
+    <h2>Três respostas para eu terminar</h2>
+
+    <div class="decisions">
+      <div class="decision">
+        <div class="decision-q"><span class="decision-n">1</span><h3>Por qual número os lembretes vão sair?</h3></div>
+        <div class="options" data-q="numero">
+          <button class="opt destaque" type="button" aria-pressed="false" data-v="O meu número, com a mensagem pronta para eu enviar">
+            <span class="opt-head"><strong>O seu número, com a mensagem pronta para você enviar</strong><span class="opt-tag">Minha recomendação</span></span>
+            <p>De manhã, a tela Hoje mostra quem tem consulta amanhã com a mensagem já escrita. Você toca, o WhatsApp abre com o texto pronto e você aperta enviar. Sai do seu WhatsApp de sempre, o paciente responde direto para você, não custa nada e não depende de aprovação de ninguém. O trabalho é um toque por paciente, uma vez ao dia.</p>
+          </button>
+          <button class="opt" type="button" aria-pressed="false" data-v="O número atual do consultório, enviando sozinho">
+            <span class="opt-head"><strong>O número atual, enviando sozinho</strong><span class="opt-tag">Automático</span></span>
+            <p>Igual ao de cima, mas sem o seu toque. O paciente recebe do número que já conhece e responde direto para você. Precisa que esse número esteja no WhatsApp Business, e a ligação costuma ser feita por uma empresa parceira da Meta, que pode cobrar mensalidade. Vou confirmar se dá no seu caso e quanto custa.</p>
+          </button>
+          <button class="opt" type="button" aria-pressed="false" data-v="Um chip novo só para os lembretes">
+            <span class="opt-head"><strong>Um chip novo só para os lembretes</strong><span class="opt-tag">Sem mexer no seu WhatsApp</span></span>
+            <p>Também automático, de um número novo. Seu WhatsApp continua exatamente como está. O número novo só envia e ninguém lê o que o paciente responder, então a mensagem pede para ele chamar no WhatsApp do consultório para remarcar. Custo: as mensagens e o chip.</p>
+          </button>
+        </div>
+      </div>
+
+      <div class="decision">
+        <div class="decision-q"><span class="decision-n">2</span><h3>Criança de 6 a 12 anos: como prefere ver os dentes?</h3></div>
+        <p class="small" style="margin-left:40px">Nessa idade a boca tem dentes de leite e alguns permanentes, como os primeiros molares.</p>
+        <div class="options" data-q="denticao">
+          <button class="opt" type="button" aria-pressed="false" data-v="Alternar entre Adulto e Criança">
+            <span class="opt-head"><strong>Alternar entre Adulto e Criança</strong><span class="opt-tag">Como está hoje</span></span>
+            <p>Um toque troca a dentição. O que você marcou numa continua marcado quando troca para a outra.</p>
+          </button>
+          <button class="opt" type="button" aria-pressed="false" data-v="Ver as duas dentições juntas">
+            <span class="opt-head"><strong>Ver as duas dentições juntas</strong><span class="opt-tag">Dentição mista</span></span>
+            <p>Para criança, a tela mostra dentes de leite e permanentes ao mesmo tempo. Fica mais completa e um pouco mais cheia.</p>
+          </button>
+        </div>
+      </div>
+
+      <div class="decision">
+        <div class="decision-q"><span class="decision-n">3</span><h3>Quanto você cobra em cada procedimento?</h3></div>
+        <p class="small" style="margin-left:40px">Vira a sugestão de valor no atendimento. Pode deixar em branco o que varia muito.</p>
+        <div class="prices">
+          <div class="price"><span>Avaliação</span><span>R$ ____</span></div>
+          <div class="price"><span>Limpeza / profilaxia</span><span>R$ ____</span></div>
+          <div class="price"><span>Restauração</span><span>R$ ____</span></div>
+          <div class="price"><span>Clareamento</span><span>R$ ____</span></div>
+          <div class="price"><span>Extração</span><span>R$ ____</span></div>
+          <div class="price"><span>Instalação de aparelho</span><span>R$ ____</span></div>
+          <div class="price"><span>Manutenção de aparelho</span><span>R$ ____</span></div>
+          <div class="price"><span>Documentação ortodôntica</span><span>R$ ____</span></div>
+          <div class="price"><span>Outro procedimento</span><span>R$ ____</span></div>
+        </div>
+      </div>
+
+      <div class="answer">
+        <strong>Sua resposta</strong>
+        <p class="small">Toque nas opções acima e copie o texto para me mandar no WhatsApp, junto com os preços.</p>
+        <pre id="resposta">1. Número dos lembretes: (escolha acima)
+2. Dentes da criança: (escolha acima)
+3. Preços: vou te mandar</pre>
+        <button class="copy" type="button" id="copiar">Copiar resposta</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ Bom saber ============ -->
+  <section>
+    <div class="eyebrow">Bom saber antes</div>
+    <h2>O que esse sistema não faz</h2>
+    <div class="notes">
+      <div class="note"><strong>Precisa de internet</strong><span>Sem conexão, o app não abre. Se cair no meio do dia, ele volta assim que a internet voltar.</span></div>
+      <div class="note"><strong>Salvar leva 1 ou 2 segundos</strong><span>Não é instantâneo como um app de loja, porque roda dentro da sua conta Google.</span></div>
+      <div class="note"><strong>Tudo fica na sua conta Google</strong><span>Só você acessa. As fotos usam o espaço do seu Drive, e com elas reduzidas os 15 GB grátis dão para anos.</span></div>
+      <div class="note"><strong>Sem certificado digital</strong><span>Para valer igual ao prontuário em papel numa disputa, o padrão é assinar com certificado digital. Muitas clínicas usam sem. É uma escolha sua.</span></div>
+    </div>
+  </section>
+
+  <!-- ============ Próximos passos ============ -->
+  <section>
+    <div class="eyebrow">Próximos passos</div>
+    <h2>Do jeito que vai acontecer</h2>
+    <ol class="steps">
+      <li><div><strong>Instalar no seu iPad e no celular</strong><span>Uns 15 minutos, com você junto, porque entra com a sua conta Google. Vira um ícone na tela inicial.</span></div></li>
+      <li><div><strong>Testar com um paciente de mentira</strong><span>Um atendimento, uma foto, um horário na agenda. Se algo incomodar, ajusto antes de você usar de verdade.</span></div></li>
+      <li><div><strong>Cadastrar seus preços</strong><span>Com a sua resposta à pergunta 3.</span></div></li>
+      <li><div><strong>Ligar o lembrete do WhatsApp</strong><span>Depois da pergunta 1. No caminho que eu recomendo, é só eu terminar essa parte da tela Hoje; nos automáticos, a Meta ainda precisa aprovar o texto, o que leva de minutos a alguns dias.</span></div></li>
+    </ol>
+  </section>
+
+  <footer>Proposta do sistema de prontuário, agenda e lembretes · novembro de 2026</footer>
+</div>
+
+<script>
+  (function () {
+    // Abas das telas: troca o aparelho e a legenda juntos.
+    var tabs = ['hoje', 'ficha', 'atend'];
+    function mostrar(qual) {
+      tabs.forEach(function (t) {
+        var on = t === qual;
+        document.getElementById('tab-' + t).setAttribute('aria-selected', on ? 'true' : 'false');
+        document.getElementById('tela-' + t).hidden = !on;
+        document.getElementById('cap-' + t).hidden = !on;
+      });
+    }
+    tabs.forEach(function (t, i) {
+      var b = document.getElementById('tab-' + t);
+      b.addEventListener('click', function () { mostrar(t); });
+      b.addEventListener('keydown', function (ev) {
+        var d = ev.key === 'ArrowRight' ? 1 : ev.key === 'ArrowLeft' ? -1 : 0;
+        if (!d) return;
+        var prox = tabs[(i + d + tabs.length) % tabs.length];
+        mostrar(prox);
+        document.getElementById('tab-' + prox).focus();
+      });
+    });
+
+    // Respostas: marcar uma opção monta o texto para copiar.
+    var escolha = { numero: '(escolha acima)', denticao: '(escolha acima)' };
+    function montar() {
+      document.getElementById('resposta').textContent =
+        '1. Número dos lembretes: ' + escolha.numero + '\n' +
+        '2. Dentes da criança: ' + escolha.denticao + '\n' +
+        '3. Preços: vou te mandar';
+    }
+    Array.prototype.forEach.call(document.querySelectorAll('.options'), function (grupo) {
+      var q = grupo.getAttribute('data-q');
+      Array.prototype.forEach.call(grupo.querySelectorAll('.opt'), function (opt) {
+        opt.addEventListener('click', function () {
+          Array.prototype.forEach.call(grupo.querySelectorAll('.opt'), function (o) {
+            o.setAttribute('aria-pressed', o === opt ? 'true' : 'false');
+          });
+          escolha[q] = opt.getAttribute('data-v');
+          montar();
+        });
+      });
+    });
+
+    var botao = document.getElementById('copiar');
+    botao.addEventListener('click', function () {
+      var texto = document.getElementById('resposta').textContent;
+      function selecionar() {
+        var r = document.createRange();
+        r.selectNodeContents(document.getElementById('resposta'));
+        var s = window.getSelection();
+        s.removeAllRanges();
+        s.addRange(r);
+        botao.textContent = 'Texto selecionado, é só copiar';
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(texto).then(function () {
+          botao.textContent = 'Copiado';
+          setTimeout(function () { botao.textContent = 'Copiar resposta'; }, 2000);
+        }, selecionar);
+      } else {
+        selecionar();
+      }
+    });
+  })();
+</script>
+</body>
+</html>

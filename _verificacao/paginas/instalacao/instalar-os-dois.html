@@ -1,0 +1,749 @@
+<title>Instalar os Dois Apps</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Lustria&display=swap">
+<style>
+  /* Layout: uma única sequência numerada de 1 a 21, dividida em três partes —
+     financeiro, prontuário, e a conferência de que os dois ficaram ligados.
+     Numeração contínua de propósito: é uma instalação só, não duas. */
+  :root {
+    --page:     #FBF8F1;
+    --card:     #FDFBF6;
+    --sunken:   #EFECE3;
+    --ink:      #303030;
+    --ink-2:    #5C5A57;
+    --muted:    #857D72;
+    --line:     #E3DED5;
+    --gold:     #9C6A28;
+    --gold-wash:#F6EDDF;
+    --teal:     #00705C;
+    --teal-wash:#E0F0EC;
+    --bad:      #B5342A;
+    --bad-wash: #FAE8E5;
+    --on-gold:  #FFFFFF;
+
+    --f-title: "Lustria", Georgia, "Times New Roman", serif;
+    --f-sans:  "DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --f-mono:  ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --page: #141210; --card: #1E1B17; --sunken: #2A251F;
+      --ink: #F5F1EA; --ink-2: #C8C0B4; --muted: #978F82; --line: #332D26;
+      --gold: #D9A85C; --gold-wash: #2E2519;
+      --teal: #2CC2A4; --teal-wash: #12302A;
+      --bad: #E8705F; --bad-wash: #3A201C;
+      --on-gold: #1A1611;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --page: #141210; --card: #1E1B17; --sunken: #2A251F;
+    --ink: #F5F1EA; --ink-2: #C8C0B4; --muted: #978F82; --line: #332D26;
+    --gold: #D9A85C; --gold-wash: #2E2519;
+    --teal: #2CC2A4; --teal-wash: #12302A;
+    --bad: #E8705F; --bad-wash: #3A201C;
+    --on-gold: #1A1611;
+    color-scheme: dark;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--page);
+    color: var(--ink);
+    font-family: var(--f-sans);
+    font-size: 16px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap {
+    max-width: 720px;
+    margin: 0 auto;
+    padding-block: 36px 72px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+  }
+
+  h1, h2, h3 { font-family: var(--f-title); font-weight: 400; margin: 0; text-wrap: balance; }
+  h1 { font-size: clamp(27px, 6vw, 36px); line-height: 1.14; }
+  h2 { font-size: 17px; line-height: 1.3; }
+  h3 { font-size: 22px; line-height: 1.22; }
+  p { margin: 0; max-width: 62ch; }
+  .eyebrow {
+    font-size: 11px; font-weight: 600; letter-spacing: 0.14em;
+    text-transform: uppercase; color: var(--gold);
+  }
+  .lead { color: var(--ink-2); }
+  .small { font-size: 13.5px; color: var(--muted); max-width: 62ch; }
+  code {
+    font-family: var(--f-mono); font-size: 0.88em;
+    background: var(--sunken); border-radius: 5px; padding: 2px 6px;
+  }
+
+  .top { display: flex; flex-direction: column; gap: 12px; }
+
+  /* ---------- Barra de progresso, fixa no topo ---------- */
+  .barra {
+    position: sticky;
+    top: env(safe-area-inset-top, 0px);
+    z-index: 5;
+    display: flex; align-items: center; gap: 12px;
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 12px; padding: 11px 14px;
+  }
+  body::before {
+    content: ""; position: fixed; inset: 0 0 auto;
+    height: env(safe-area-inset-top, 0px); z-index: 10;
+    background: var(--page);
+  }
+  .barra-trilho {
+    flex: 1; height: 7px; border-radius: 999px; background: var(--sunken);
+    overflow: hidden; min-width: 0;
+  }
+  .barra-cheio {
+    height: 100%; width: 0; border-radius: 999px; background: var(--gold);
+    transition: width .25s ease;
+  }
+  @media (prefers-reduced-motion: reduce) { .barra-cheio { transition: none; } }
+  .barra-txt {
+    font-size: 13px; font-variant-numeric: tabular-nums; color: var(--ink-2);
+    white-space: nowrap; font-weight: 500;
+  }
+  .barra button {
+    font: inherit; font-size: 12.5px; background: none; color: var(--muted);
+    border: 1px solid var(--line); border-radius: 8px; padding: 5px 10px;
+    cursor: pointer; white-space: nowrap;
+  }
+  .barra button:hover { color: var(--ink); }
+
+  /* ---------- Cabeçalho de parte ---------- */
+  .parte {
+    display: flex; flex-direction: column; gap: 5px;
+    border-top: 2px solid var(--gold); padding-top: 14px; margin-top: 6px;
+  }
+  .parte .eyebrow { color: var(--gold); }
+
+  /* ---------- Passos ---------- */
+  .passos { display: flex; flex-direction: column; gap: 10px; }
+  .passo {
+    display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 14px;
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 12px; padding: 15px 16px; align-items: start;
+  }
+  .passo.feito { background: var(--page); }
+  .passo.feito .passo-n { background: var(--teal); border-color: var(--teal); color: var(--on-gold); }
+  .passo.feito > .corpo > h2 { color: var(--muted); text-decoration: line-through; }
+
+  .passo-n {
+    width: 28px; height: 28px; border-radius: 50%; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 700; font-family: var(--f-sans);
+    background: var(--gold); color: var(--on-gold); border: 1px solid var(--gold);
+    cursor: pointer; padding: 0; font-variant-numeric: tabular-nums;
+    margin-top: 1px;
+  }
+  .passo-n:focus-visible, .copiar:focus-visible, .barra button:focus-visible {
+    outline: 2px solid var(--gold); outline-offset: 2px;
+  }
+  .corpo { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+  .corpo p { font-size: 14.5px; color: var(--ink-2); }
+  .corpo ul, .corpo ol {
+    margin: 0; padding-left: 20px; font-size: 13.5px; color: var(--muted);
+    display: flex; flex-direction: column; gap: 4px;
+  }
+
+  /* ---------- Linha de arquivo ---------- */
+  .arquivos { display: flex; flex-direction: column; gap: 8px; margin-top: 2px; }
+  .arq {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px 12px; align-items: center;
+    background: var(--sunken); border-radius: 10px; padding: 10px 12px;
+  }
+  .arq.pronto { background: var(--teal-wash); }
+  .arq-nome {
+    font-family: var(--f-mono); font-size: 14px; font-weight: 600; color: var(--ink);
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .arq-meta { grid-column: 1; font-size: 12px; color: var(--muted); }
+  .arq-meta b { font-family: var(--f-mono); font-weight: 600; color: var(--ink-2); }
+  .copiar {
+    grid-row: 1 / span 2; grid-column: 2;
+    font: inherit; font-size: 14px; font-weight: 600;
+    background: var(--gold); color: var(--on-gold);
+    border: none; border-radius: 9px; padding: 11px 18px;
+    cursor: pointer; white-space: nowrap; min-width: 112px;
+  }
+  .copiar[disabled] { opacity: .45; cursor: default; }
+  .copiar.ok { background: var(--teal); }
+  @media (max-width: 460px) {
+    .arq { grid-template-columns: minmax(0, 1fr); }
+    .copiar { grid-row: auto; grid-column: 1; width: 100%; }
+  }
+
+  .manual { margin-top: 6px; display: none; flex-direction: column; gap: 6px; }
+  .manual.on { display: flex; }
+  .manual textarea {
+    width: 100%; height: 90px; font-family: var(--f-mono); font-size: 11px;
+    border: 1px solid var(--gold); border-radius: 8px; padding: 8px;
+    background: var(--card); color: var(--ink); resize: vertical;
+  }
+
+  /* ---------- Avisos ---------- */
+  .nota {
+    display: flex; flex-direction: column; gap: 3px;
+    padding: 12px 14px; border-radius: 10px; font-size: 14.5px;
+    border-left: 3px solid var(--gold); background: var(--gold-wash); color: var(--ink-2);
+  }
+  .nota strong { color: var(--ink); font-weight: 600; }
+  .nota.cuidado { border-left-color: var(--bad); background: var(--bad-wash); color: var(--bad); }
+  .nota.cuidado strong { color: var(--bad); }
+  .nota.certo { border-left-color: var(--teal); background: var(--teal-wash); color: var(--ink-2); }
+
+  /* ---------- As três condições ---------- */
+  .cond {
+    display: flex; flex-direction: column; gap: 12px;
+    background: var(--card); border: 2px solid var(--gold);
+    border-radius: 14px; padding: 18px 20px;
+  }
+  .cond-item { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 12px; }
+  .cond-item > span:first-child {
+    font-family: var(--f-title); font-size: 19px; color: var(--gold); line-height: 1;
+  }
+  .cond-item b { display: block; font-size: 15px; color: var(--ink); }
+  .cond-item em { font-style: normal; font-size: 14px; color: var(--ink-2); }
+
+  /* ---------- Tabela do regime de caixa ---------- */
+  .tabela-wrap { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; min-width: 420px; }
+  th, td { text-align: left; padding: 9px 12px 9px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-size: 10.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+  td:first-child { font-weight: 600; white-space: nowrap; }
+  td .sim { color: var(--teal); font-weight: 600; }
+  td .nao { color: var(--muted); font-weight: 600; }
+
+  footer {
+    font-size: 13px; color: var(--muted);
+    border-top: 1px solid var(--line); padding-top: 16px;
+  }
+</style>
+
+<div class="wrap">
+
+  <div class="top">
+    <div class="eyebrow">Apps Script · os dois apps do consultório</div>
+    <h1>Instalar os Dois Apps</h1>
+    <p class="lead">Financeiro e prontuário, na ordem, com um botão de copiar por arquivo. No fim, três passos que provam que a receita do prontuário chega no financeiro sozinha.</p>
+  </div>
+
+  <div class="barra">
+    <div class="barra-trilho"><div class="barra-cheio" id="cheio"></div></div>
+    <span class="barra-txt" id="progresso">0 de 21</span>
+    <button type="button" id="zerar">Zerar</button>
+  </div>
+
+  <div class="cond">
+    <div class="eyebrow">Três condições para os dois se enxergarem</div>
+    <div class="cond-item">
+      <span>1</span>
+      <div><b>A mesma conta Google nos dois</b>
+      <em>O prontuário procura a planilha do financeiro no Drive de quem roda o script. Contas diferentes nunca se encontram.</em></div>
+    </div>
+    <div class="cond-item">
+      <span>2</span>
+      <div><b>O financeiro primeiro</b>
+      <em>É a planilha dele que o prontuário vai procurar. Instalando ao contrário, o prontuário não acha nada e avisa em vermelho na tela de atendimento.</em></div>
+    </div>
+    <div class="cond-item">
+      <span>3</span>
+      <div><b>Os nomes exatos dos projetos</b>
+      <em>A planilha nasce com o nome do projeto, e a busca é por esse nome. <code>Consultório — Receitas e Despesas</code> e <code>Prontuário — Duo Vitta</code>, com o travessão —, não hífen.</em></div>
+    </div>
+  </div>
+
+  <div class="nota cuidado">
+    <strong>Se o financeiro já existe nessa conta, pule para o passo 3.</strong>
+    <span>É o caso da conta da Beatriz. Lá o app já está instalado e a planilha tem o histórico dela: criar projeto novo faria uma <em>segunda</em> planilha com o mesmo nome, e o prontuário poderia gravar na vazia. Nesse caso, no projeto que já existe: troque só o <code>Código.gs</code> (passo 3), <strong>salve</strong> (passo 5) e publique como nova versão (passo 8). Depois siga do passo 10 em diante.</span>
+  </div>
+
+  <div class="passos" id="passos">
+
+    <!-- ================= PARTE 1 ================= -->
+    <div class="parte">
+      <div class="eyebrow">Parte 1 · passos 1 a 9</div>
+      <h3>O financeiro</h3>
+      <p class="small">Receitas e despesas. É o app que ela já usa, e a planilha dele é o destino das receitas do prontuário.</p>
+    </div>
+
+    <div class="passo" data-passo="1">
+      <button class="passo-n" type="button" aria-pressed="false" aria-label="Marcar passo 1">1</button>
+      <div class="corpo">
+        <h2>Criar o projeto do financeiro</h2>
+        <p>Abra <strong>script.google.com</strong> e clique em <strong>Novo projeto</strong>.</p>
+      </div>
+    </div>
+
+    <div class="passo" data-passo="2">
+      <button class="passo-n" type="button" aria-pressed="false" aria-label="Marcar passo 2">2</button>
+      <div class="corpo">
+        <h2>Renomear para <code>Consultório — Receitas e Despesas</code></h2>
+        <p>Clique em "Projeto sem título", no topo, e troque. O travessão é <code>—</code>, não hífen.</p>
+      </div>
+    </div>
+
+    <div class="passo" data-passo="3">
+      <button class="passo-n" type="button" aria-pressed="false" aria-label="Marcar passo 3">3</button>
+      <div class="corpo">
+        <h2>Colar o <code>Código.gs</code> do financeiro</h2>
+        <p>No <code>Código.gs</code> que já vem aberto: <strong>Ctrl+A</strong>, <strong>Delete</strong>, <strong>Ctrl+V</strong>.</p>
+        <div class="arquivos">
+          <div class="arq" data-arq="fin/Code.gs">
+            <div class="arq-nome">Código.gs · financeiro</div>
+            <div class="arq-meta">647 linhas · começa com <b>/**</b></div>
+            <button class="copiar" type="button" disabled>Carregando</button>
+          </div>
+        </div>
+        <p class="small">É a versão com o <code>nextRow_</code>, que faz a aba Lançamentos crescer em vez de quebrar no lançamento 1000. Com o prontuário gravando lá também, esse limite chegaria mais cedo. E é a versão que nunca troca a planilha por uma vazia: se o Google falhar ao abrir, o app avisa "Não consegui abrir a planilha agora" em vez de criar outra em silêncio.</p>
+      </div>
+    </div>
+
+    <div class="passo" data-passo="4">
+      <button class="passo-n" type="button" aria-pressed="false" aria-label="Marcar passo 4">4</button>
+      <div class="corpo">
+        <h2>Criar os quatro HTML do financeiro</h2>
+        <p>No <strong>+</strong> ao lado de "Arquivos" → <strong>HTML</strong>. Digite só o nome; o editor acrescenta o <code>.html</code>. Apague o conteúdo padrão antes de colar.</p>
+        <div class="arquivos">
+          <div class="arq" data-arq="fin/Index.html">
+            <div class="arq-nome">Index</div>
+            <div class="arq-meta">161 linhas · começa com <b>&lt;!DOCTYPE html&gt;</b></div>
+            <button class="copiar" type="button" disabled>Carregando</button>
+          </div>
+          <div class="arq" data-arq="fin/Stylesheet.html">
+            <div class="arq-nome">Stylesheet</div>
+            <div class="arq-meta">618 linhas · começa com <b>&lt;style&gt;</b></div>
+            <button class="copiar" type="button" disabled>Carregando</button>
+          </div>
+          <div class="arq" data-arq="fin/JavaScript.html">
+            <div class="arq-nome">JavaScript</div>
+            <div class="arq-meta">881 linhas · começa com <b>&lt;script&gt;</b></div>
+            <button class="copiar" type="button" disabled>Carregando</button>
+          </div>
+          <div class="arq" data-arq="fin/Logo.html">
+            <div class="arq-nome">Logo</div>
+            <div class="arq-meta">23 linhas · começa com <b>&lt;style&gt;</b></div>
+            <button class="copiar" type="button" disabled>Carregando</button>
+          </div>
+        </div>
+        <div class="nota">
+          <strong>Confira a primeira linha de cada um depois de colar.</strong>
+          <span><code>Stylesheet</code> e <code>Logo</code> começam os dois com <code>&lt;style&gt;</code>. O <code>Logo</code> tem 23 linhas; o <code>Stylesheet</code>, 618.</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="passo" data-passo="5">
+      <button class="passo-n" type="button" aria-pressed="false" aria-label="Marcar passo 5">5</button>
+      <div class="corpo">
+        <h2>Salvar</h2>
+        <p><strong>Ctrl+S</strong>.</p>
+      </div>
+    </div>
+
+    <div class="passo" data-passo="6">
+      <button class="passo-n" type="button" aria-pressed="false" aria-label="Marcar passo 6">6</button>
+      <div class="corpo">
+        <h2>Acertar o fuso do financeiro</h2>
+        <p>Engrenagem à esquerda (<strong>Configurações do projeto</strong>) → <strong>Fuso horário</strong> → <strong>(GMT-03:00) São Paulo</strong>.</p>
+        <div class="nota cuidado">
+          <strong>Antes do setup, não depois.</strong>
+          <span>A planilha nasce no fuso do projeto e é ela que guarda a data de cada lançamento. Acertando depois, ela já teria nascido errada — e os dois apps precisam do mesmo fuso para a data da receita não cair um dia antes.</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="passo" data-passo="7">
+      <button class="passo-n" type="button" aria-pressed="false" aria-label="Marcar passo 7">7</button>
+      <div class="corpo">
+        <h2>Rodar o <code>setup</code> do financeiro</h2>
+        <p>No seletor de função escolha <code>setup</code> → <strong>Executar</strong> → <strong>Revisar permissões → sua conta → Avançado → Acessar Consultório (não seguro) → Permitir</strong>.</p>
+        <p>No registro de execução, uma linha só:</p>
+        <ul><li><code>Planilha pronta: https://docs.google.com/...</code></li></ul>
+        <p class="small">Abra o link e confira o nome da planilha e as abas <code>Lançamentos</code> e <code>Categorias</code>. O nome dela é o que o prontuário vai procurar no passo 16.</p>
+      </div>
+    </div>
+
+    <div class="passo" data-passo="8">
+      <button class="passo-n" type="button" aria-pressed="false" aria-label="Marcar passo 8">8</button>
+      <div class="corpo">
+        <h2>Publicar o financeiro</h2>
+        <p><strong>Implantar → Nova implantação</strong> → engrenagem → <strong>App da Web</strong>. Executar como <strong>Eu</strong>, acesso <strong>Somente eu</strong>. Copie a URL.</p>
+        <div class="nota">
+          <strong>Se o app já existia nessa conta</strong>, aqui é <strong>Implantar → Gerenciar implantações → lápis → Nova versão → Implantar</strong>, em vez de nova implantação. Não pede permissão nova.
+        </div>
+      </div>
+    </div>
+
+    <div class="passo" data-passo="9">
+      <button class="passo-n" type="button" aria-pressed="false" aria-label="Marcar passo 9">9</button>
+      <div class="corpo">
+        <h2>Pôr o financeiro na tela de início</h2>
+        <p>Abra a URL no <strong>Chrome</strong> (Android) ou <strong>Safari</strong> (iPhone) → <strong>Adicionar à tela de início</strong>.</p>
+      </div>
+    </div>
+
+    <!-- ================= PARTE 2 ================= -->
+    <div class="parte">
+      <div class="eyebrow">Parte 2 · passos 10 a 18</div>
+      <h3>O prontuário</h3>
+      <p class="small">Projeto <strong>separado</strong> do financeiro, com planilha própria. Dois ícones no iPad, dois contextos de uso.</p>
+    </div>
+
+    <div class="passo" data-passo="10">
+      <button class="passo-n" type="button" aria-pressed="false" aria-label="Marcar passo 10">10</button>
+      <div class="corpo">
+        <h2>Criar o projeto do prontuário</h2>
+        <p>Volte a <strong>script.google.com</strong> e clique em <strong>Novo projeto</strong>. É outro projeto; não acrescente arquivos no do financeiro.</p>
+      </div>
+    </div>
+
+    <div class="passo" data-passo="11">
+      <button class="passo-n" type="button" aria-pressed="false" aria-label="Marcar passo 11">11</button>
+      <div class="corpo">
+        <h2>Renomear para <code>Prontuário — Duo Vitta</code></h2>
+        <p>Mesmo cuidado com o travessão.</p>
+      </div>
+    </div>
+
+    <div class="passo" data-passo="12">
+      <button class="passo-n" type="button" aria-pressed="false" aria-label="Marcar passo 12">12</button>
+      <div class="corpo">
+        <h2>Colar o <code>Código.gs</code> do prontuário</h2>
+        <p>No <code>Código.gs</code> aberto: <strong>Ctrl+A</strong>, <strong>Delete</strong>, <strong>Ctrl+V</strong>.</p>
+        <div class="arquivos">
+          <div class="arq" data-arq="pro/Code.gs">
+            <div class="arq-nome">Código.gs · prontuário</div>
+            <div class="arq-meta">1844 linhas · começa com <b>/**</b></div>
+            <button class="copiar" type="button" disabled>Carregando</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="passo" data-passo="13">
+      <button class="passo-n" type="button" aria-pressed="false" aria-label="Marcar passo 13">13</button>
+      <div class="corpo">
+        <h2>Criar os quatro HTML do prontuário</h2>
+        <p>Mesmos nomes de antes, conteúdo diferente — estes são bem maiores.</p>
+        <div class="arquivos">
+          <div class="arq" data-arq="pro/Index.html">
+            <div class="arq-nome">Index</div>
+            <div class="arq-meta">302 linhas · começa com <b>&lt;!DOCTYPE html&gt;</b></div>
+            <button class="copiar" type="button" disabled>Carregando</button>
+          </div>
+          <div class="arq" data-arq="pro/Stylesheet.html">
+            <div class="arq-nome">Stylesheet</div>
+            <div class="arq-meta">880 linhas · começa com <b>&lt;style&gt;</b></div>
+            <button class="copiar" type="button" disabled>Carregando</button>
+          </div>
+          <div class="arq" data-arq="pro/JavaScript.html">
+            <div class="arq-nome">JavaScript</div>
+            <div class="arq-meta">2027 linhas · começa com <b>&lt;script&gt;</b></div>
+            <button class="copiar" type="button" disabled>Carregando</button>
+          </div>
+          <div class="arq" data-arq="pro/Logo.html">
+            <div class="arq-nome">Logo</div>
+            <div class="arq-meta">23 linhas · começa com <b>&lt;style&gt;</b></div>
+            <button class="copiar" type="button" disabled>Carregando</button>
+          </div>
+        </div>
+        <div class="nota">
+          <strong>O <code>Logo</code> é igual nos dois apps</strong> — 23 linhas, as duas vezes. Os outros três são diferentes.
+        </div>
+      </div>
+    </div>
+
+    <div class="passo" data-passo="14">
+      <button class="passo-n" type="button" aria-pressed="false" aria-label="Marcar passo 14">14</button>
+      <div class="corpo">
+        <h2>Salvar</h2>
+        <p><strong>Ctrl+S</strong>.</p>
+      </div>
+    </div>
+
+    <div class="passo" data-passo="15">
+      <button class="passo-n" type="button" aria-pressed="false" aria-label="Marcar passo 15">15</button>
+      <div class="corpo">
+        <h2>Acertar o fuso do prontuário</h2>
+        <p><strong>Configurações do projeto</strong> → <strong>Fuso horário</strong> → <strong>(GMT-03:00) São Paulo</strong>. De novo antes do setup.</p>
+      </div>
+    </div>
+
+    <div class="passo" data-passo="16">
+      <button class="passo-n" type="button" aria-pressed="false" aria-label="Marcar passo 16">16</button>
+      <div class="corpo">
+        <h2>Rodar o <code>setup</code> — e é aqui que a ligação acontece</h2>
+        <p>Escolha <code>setup</code> → <strong>Executar</strong> → autorize. A lista de permissões vem completa já nesta primeira vez, incluindo "conectar a um serviço externo" e "executar quando você não estiver presente": são do envio automático de WhatsApp, que está desligado. Avise a Beatriz antes, para ela não se assustar.</p>
+        <p>No registro de execução, <strong>três linhas, e as três importam</strong>:</p>
+        <ul>
+          <li>o link da planilha <code>Prontuário — Duo Vitta</code>;</li>
+          <li><code>Financeiro encontrado e ligado: https://...</code></li>
+          <li><code>Fusos ok: America/Sao_Paulo.</code></li>
+        </ul>
+        <div class="nota certo">
+          <strong>A segunda linha é a prova de que os dois apps se acharam.</strong>
+          <span>Abra esse link e confirme que é a planilha com o histórico dela, não uma vazia. Se o log disser que <strong>não achou</strong> o financeiro, copie o ID da planilha (o trecho entre <code>/d/</code> e <code>/edit</code> na URL) e rode <code>ligarFinanceiro('ID_AQUI')</code> no editor.</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="passo" data-passo="17">
+      <button class="passo-n" type="button" aria-pressed="false" aria-label="Marcar passo 17">17</button>
+      <div class="corpo">
+        <h2>Publicar o prontuário</h2>
+        <p><strong>Implantar → Nova implantação</strong> → engrenagem → <strong>App da Web</strong>. Executar como <strong>Eu</strong>, acesso <strong>Somente eu</strong>. Copie a URL.</p>
+        <p class="small">"Somente eu" aqui não é conveniência: é prontuário, dado de saúde. Nem o link abre em outra conta.</p>
+      </div>
+    </div>
+
+    <div class="passo" data-passo="18">
+      <button class="passo-n" type="button" aria-pressed="false" aria-label="Marcar passo 18">18</button>
+      <div class="corpo">
+        <h2>Pôr o prontuário na tela de início</h2>
+        <p>No iPad, abra a URL no <strong>Safari</strong> → <strong>Compartilhar → Adicionar à Tela de Início</strong>. Vale repetir no iPhone.</p>
+      </div>
+    </div>
+
+    <!-- ================= PARTE 3 ================= -->
+    <div class="parte">
+      <div class="eyebrow">Parte 3 · passos 19 a 21</div>
+      <h3>Provar que a receita atravessa</h3>
+      <p class="small">Instalado não é o mesmo que ligado. Estes três passos mostram o dinheiro saindo do prontuário e chegando no financeiro, sem ninguém digitar duas vezes.</p>
+    </div>
+
+    <div class="passo" data-passo="19">
+      <button class="passo-n" type="button" aria-pressed="false" aria-label="Marcar passo 19">19</button>
+      <div class="corpo">
+        <h2>Salvar um atendimento de teste</h2>
+        <p>No prontuário: aba <strong>Pacientes</strong> → <strong>Novo paciente</strong> → nome <code>Teste Proprio</code>, origem <strong>Consultório próprio</strong>. Depois <strong>Novo atendimento</strong> → marque um dente → procedimento <strong>Restauração</strong> → valor <strong>350</strong> → salvar.</p>
+        <div class="nota certo">
+          <strong>Antes de salvar, leia o aviso embaixo do valor.</strong>
+          <span>Tem de dizer <em>"Entra como receita no financeiro (Consultório próprio)"</em>. Depois de salvar, o aviso na tela diz <code>Salvo · R$ 350,00 no financeiro</code>.</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="passo" data-passo="20">
+      <button class="passo-n" type="button" aria-pressed="false" aria-label="Marcar passo 20">20</button>
+      <div class="corpo">
+        <h2>Achar a linha na planilha do financeiro</h2>
+        <p>Abra a planilha do financeiro, aba <strong>Lançamentos</strong>. Tem de haver <strong>uma linha nova</strong>, com as 9 colunas assim:</p>
+        <ul>
+          <li><strong>ID</strong> começando com <code>L</code></li>
+          <li><strong>Data</strong> de hoje · <strong>Mês</strong> no formato <code>2026-11</code></li>
+          <li><strong>Tipo</strong> <code>Receita</code></li>
+          <li><strong>Categoria</strong> <code>Consultório próprio</code> — é a origem do paciente</li>
+          <li><strong>Subcategoria</strong> <code>Restauração</code> — é o procedimento</li>
+          <li><strong>Descrição</strong> <code>Teste Proprio</code> — é o nome do paciente</li>
+          <li><strong>Valor</strong> 350 · <strong>Forma</strong> <code>Pix</code></li>
+        </ul>
+        <p class="small">Ela não digitou nada disso no financeiro. Veio do atendimento.</p>
+      </div>
+    </div>
+
+    <div class="passo" data-passo="21">
+      <button class="passo-n" type="button" aria-pressed="false" aria-label="Marcar passo 21">21</button>
+      <div class="corpo">
+        <h2>Conferir no painel do financeiro</h2>
+        <p>Abra o <strong>app</strong> financeiro e veja o lançamento no painel do mês. A categoria e a subcategoria têm de aparecer com o nome certo.</p>
+        <div class="nota cuidado">
+          <strong>Se aparecer <code>(sem classificação)</code>, me avise.</strong>
+          <span>Significa que o nome do procedimento no prontuário não bate com a subcategoria de receita do financeiro. A linha é gravada do mesmo jeito, mas o painel não a reconhece. É o motivo de não renomear procedimento sem falar comigo.</span>
+        </div>
+        <p class="small">Dando certo, apague a linha de teste da aba Lançamentos e o paciente de teste da planilha do prontuário.</p>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="parte">
+    <div class="eyebrow">Para não estranhar depois</div>
+    <h3>O que atravessa e o que não</h3>
+  </div>
+
+  <p>A receita entra sozinha no financeiro <strong>só quando o paciente paga direto para ela</strong>. Não é limitação: é o que mantém o lucro do mês certo.</p>
+
+  <div class="tabela-wrap">
+    <table>
+      <thead><tr><th>Origem do paciente</th><th>Vira receita ao salvar?</th><th>Por quê</th></tr></thead>
+      <tbody>
+        <tr><td>Consultório próprio</td><td><span class="sim">Sim, na hora</span></td><td>o paciente paga a ela</td></tr>
+        <tr><td>Consultório da tia</td><td><span class="nao">Não</span></td><td>o dinheiro chega no pagamento semanal da tia</td></tr>
+        <tr><td>Parceria Smile</td><td><span class="nao">Não</span></td><td>o dinheiro chega no depósito mensal da Smile</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <p>Para tia e Smile ela lança <strong>o depósito</strong> no financeiro quando cai na conta, como já fazia — uma linha por depósito, não uma por atendimento. Se o prontuário lançasse cada atendimento <em>e</em> ela lançasse o depósito, o mesmo dinheiro apareceria duas vezes.</p>
+
+  <div class="nota">
+    <strong>Ela nunca digita o mesmo valor duas vezes.</strong>
+    <span>Consultório próprio: o prontuário lança e ela não toca no financeiro. Tia e Smile: ela lança só o depósito, e o prontuário não lança nada. Em nenhum dos casos o mesmo dinheiro é digitado duas vezes.</span>
+  </div>
+
+  <p class="small">Essa lista fica na aba <code>Config</code> da planilha do prontuário, na chave <code>origens_lancam_receita</code>. Se um dia a tia passar a cobrar direto do paciente, é escrever <code>Consultório próprio | Consultório da tia</code> ali, sem mexer em código.</p>
+
+  <footer>Instalação do financeiro e do prontuário · código de 29 de novembro de 2026</footer>
+</div>
+
+<script>
+  (function () {
+    'use strict';
+
+    /* Os códigos são publicados ao lado desta página e buscados por fetch, em
+       vez de embutidos: 240 KB de código embutido tornariam o HTML ilegível
+       para quem mexer nela depois. */
+    var ARQUIVOS = {
+      'fin/Code.gs':         { url: 'src/financeiro/Code.gs',         inicio: '/**' },
+      'fin/Index.html':      { url: 'src/financeiro/Index.html',      inicio: '<!DOCTYPE html>' },
+      'fin/Stylesheet.html': { url: 'src/financeiro/Stylesheet.html', inicio: '<style>' },
+      'fin/JavaScript.html': { url: 'src/financeiro/JavaScript.html', inicio: '<script>' },
+      'fin/Logo.html':       { url: 'src/financeiro/Logo.html',       inicio: '<style>' },
+      'pro/Code.gs':         { url: 'src/prontuario/Code.gs',         inicio: '/**' },
+      'pro/Index.html':      { url: 'src/prontuario/Index.html',      inicio: '<!DOCTYPE html>' },
+      'pro/Stylesheet.html': { url: 'src/prontuario/Stylesheet.html', inicio: '<style>' },
+      'pro/JavaScript.html': { url: 'src/prontuario/JavaScript.html', inicio: '<script>' },
+      'pro/Logo.html':       { url: 'src/prontuario/Logo.html',       inicio: '<style>' }
+    };
+
+    var CHAVE = 'instalar-os-dois-v1';
+    var conteudo = {};
+
+    function lerFeitos() {
+      try {
+        var cru = window.localStorage.getItem(CHAVE);
+        return cru ? JSON.parse(cru) : {};
+      } catch (e) { return {}; }
+    }
+    function gravarFeitos(f) {
+      try { window.localStorage.setItem(CHAVE, JSON.stringify(f)); } catch (e) { /* segue */ }
+    }
+
+    var feitos = lerFeitos();
+    var passos = Array.prototype.slice.call(document.querySelectorAll('.passo'));
+
+    function pintar() {
+      var n = 0;
+      passos.forEach(function (passo) {
+        var id = passo.getAttribute('data-passo');
+        var on = !!feitos[id];
+        if (on) n++;
+        passo.classList.toggle('feito', on);
+        passo.querySelector('.passo-n').setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+      document.getElementById('progresso').textContent = n + ' de ' + passos.length;
+      document.getElementById('cheio').style.width =
+        Math.round((n / passos.length) * 100) + '%';
+    }
+
+    passos.forEach(function (passo) {
+      passo.querySelector('.passo-n').addEventListener('click', function () {
+        var id = passo.getAttribute('data-passo');
+        if (feitos[id]) delete feitos[id]; else feitos[id] = 1;
+        gravarFeitos(feitos);
+        pintar();
+      });
+    });
+
+    document.getElementById('zerar').addEventListener('click', function () {
+      feitos = {};
+      gravarFeitos(feitos);
+      pintar();
+    });
+
+    pintar();
+
+    function caixaManual(linha, texto) {
+      var box = linha.querySelector('.manual');
+      if (!box) {
+        box = document.createElement('div');
+        box.className = 'manual';
+        var p = document.createElement('div');
+        p.className = 'arq-meta';
+        p.textContent = 'O navegador não deixou copiar sozinho. O texto está selecionado — aperte Ctrl+C.';
+        var ta = document.createElement('textarea');
+        ta.setAttribute('aria-label', 'Código para copiar à mão');
+        box.appendChild(p);
+        box.appendChild(ta);
+        linha.appendChild(box);
+      }
+      var area = box.querySelector('textarea');
+      area.value = texto;
+      box.classList.add('on');
+      area.focus();
+      area.select();
+    }
+
+    Object.keys(ARQUIVOS).forEach(function (chave) {
+      var info = ARQUIVOS[chave];
+      var linha = document.querySelector('.arq[data-arq="' + chave + '"]');
+      if (!linha) return;
+      var botao = linha.querySelector('.copiar');
+
+      /* Carregado de antemão para o clique poder escrever na área de
+         transferência de forma síncrona: depois de um await, o Safari já não
+         considera o toque como gesto do usuário e recusa a escrita. */
+      fetch(info.url)
+        .then(function (r) {
+          if (!r.ok) throw new Error('HTTP ' + r.status);
+          return r.text();
+        })
+        .then(function (texto) {
+          // Confere que veio o arquivo certo e inteiro, não um pedaço.
+          if (texto.indexOf(info.inicio) !== 0) throw new Error('começo inesperado');
+          conteudo[chave] = texto;
+          botao.disabled = false;
+          botao.textContent = 'Copiar';
+          linha.classList.add('pronto');
+        })
+        .catch(function (e) {
+          botao.textContent = 'Não carregou';
+          botao.disabled = true;
+          var aviso = document.createElement('div');
+          aviso.className = 'arq-meta';
+          aviso.style.color = 'var(--bad)';
+          aviso.textContent = 'Não consegui carregar este arquivo (' + e.message +
+            '). Copie direto do arquivo na pasta do projeto.';
+          linha.appendChild(aviso);
+        });
+
+      botao.addEventListener('click', function () {
+        var texto = conteudo[chave];
+        if (!texto) return;
+
+        function deuCerto() {
+          botao.textContent = 'Copiado ✓';
+          botao.classList.add('ok');
+          var box = linha.querySelector('.manual');
+          if (box) box.classList.remove('on');
+          window.setTimeout(function () {
+            botao.textContent = 'Copiar';
+            botao.classList.remove('ok');
+          }, 2400);
+        }
+
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(texto).then(deuCerto, function () {
+            caixaManual(linha, texto);
+          });
+        } else {
+          caixaManual(linha, texto);
+        }
+      });
+    });
+  })();
+</script>
+

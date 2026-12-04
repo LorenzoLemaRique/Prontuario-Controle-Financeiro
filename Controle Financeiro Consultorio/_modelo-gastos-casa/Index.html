@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <?!= include('Stylesheet'); ?>
+</head>
+<body>
+  <header class="app-header">
+    <h1>Gastos da Casa</h1>
+  </header>
+
+  <main>
+    <!-- ===== Aba: Adicionar ===== -->
+    <section id="view-add" class="view active">
+      <div class="card">
+        <div class="field">
+          <label>Categoria</label>
+          <div id="category-pills" class="pill-group"></div>
+        </div>
+
+        <div class="field">
+          <label for="input-descricao">Descrição</label>
+          <input id="input-descricao" type="text" placeholder="Ex: Sonda, condomínio, Maria...">
+        </div>
+
+        <div class="field">
+          <label for="input-valor">Valor (R$)</label>
+          <input id="input-valor" type="number" inputmode="decimal" placeholder="0,00" step="0.01">
+        </div>
+
+        <div class="field">
+          <label for="input-data">Data</label>
+          <input id="input-data" type="date">
+        </div>
+
+        <div class="field">
+          <label>Quem pagou?</label>
+          <div id="people-pills" class="pill-group"></div>
+        </div>
+
+        <button id="btn-submit" class="primary">Adicionar gasto</button>
+      </div>
+    </section>
+
+    <!-- ===== Aba: Painel ===== -->
+    <section id="view-dashboard" class="view">
+      <select id="month-select" class="month-select"></select>
+
+      <div class="kpi-grid">
+        <div class="kpi">
+          <div class="label">Total do mês</div>
+          <div class="value" id="kpi-total">—</div>
+        </div>
+        <div class="kpi">
+          <div class="label">Valor por pessoa</div>
+          <div class="value" id="kpi-per-person">—</div>
+        </div>
+        <div class="kpi">
+          <div class="label">Pago por Lorenzo</div>
+          <div class="value" id="kpi-lorenzo">—</div>
+        </div>
+        <div class="kpi">
+          <div class="label">Pago por Giovana</div>
+          <div class="value" id="kpi-giovana">—</div>
+        </div>
+      </div>
+
+      <div class="card" id="balance-card" style="display:none;">
+        <h2 class="section-title">Saldo do mês</h2>
+        <div id="balance-text" style="font-size:15px;"></div>
+      </div>
+
+      <div class="card">
+        <h2 class="section-title">Gasto por categoria</h2>
+        <div id="category-bars"></div>
+      </div>
+
+      <div class="card">
+        <h2 class="section-title">Evolução mensal (12 meses)</h2>
+        <div class="trend-wrap">
+          <svg id="trend-svg" class="trend-svg"></svg>
+          <div id="trend-tooltip" class="trend-tooltip"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 class="section-title">Lançamentos do mês</h2>
+        <div id="tx-list" class="tx-list"></div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="tabbar">
+    <button id="tab-add" class="active" data-view="view-add">Adicionar</button>
+    <button id="tab-dashboard" data-view="view-dashboard">Painel</button>
+  </nav>
+
+  <div id="toast" class="toast"></div>
+
+  <?!= include('JavaScript'); ?>
+</body>
+</html>
